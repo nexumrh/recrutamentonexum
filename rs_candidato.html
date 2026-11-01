@@ -1406,4 +1406,50 @@ async function avr39() {
 { const _rd39 = render; render = function () { const r = _rd39.apply(this, arguments); setTimeout(avr39, 400); return r; }; }
 
 </script>
+<script>
+/* =====================================================================
+   LOTE 60 (candidato): treino de entrevista com IA
+   O candidato treina com 5 perguntas da própria vaga e recebe uma dica em cada resposta.
+   O treino não vai para o recrutador: nada é gravado na candidatura.
+   ===================================================================== */
+const TR60 = { k: id => `rsTreino:${(auth.currentUser || {}).uid || ''}:${id}`, max: 3 };
+function treinosFeitos60(id) { try { return +localStorage.getItem(TR60.k(id)) || 0; } catch (e) { return 0; } }
+async function treinoApi60(corpo) {
+  const base = await cv36Base(); if (!base || !auth.currentUser) throw new Error('O treino com IA não está disponível agora.');
+  const r = await fetch(base + '/api/rs/cand-treino', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + await auth.currentUser.getIdToken() }, body: JSON.stringify(corpo) });
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.erro || 'A IA não respondeu agora. Tente de novo em alguns minutos.'); return j;
+}
+function treino60(a) {
+  const v = (P.vagas || []).find(x => x.id === a.vagaId) || {}, cargo = a.vagaTitulo || v.titulo || 'a vaga', desc = [v.descricao, v.requisitos].filter(Boolean).join('\n').slice(0, 1500);
+  if (treinosFeitos60(a.id) >= TR60.max) return toast(`Você já fez ${TR60.max} treinos para esta vaga. Boa sorte na entrevista!`);
+  const T = { pergs: [], i: 0, notas: [], hist: [] };
+  const m = modal(`Treino de entrevista · ${cargo}`, `<div class="aviso" style="margin:0 0 10px"><b>Só para você treinar.</b> O RH não vê as suas respostas nem a nota.</div><div class="msgs" id="tr-ms" style="display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow:auto"><div class="msg">Preparando as perguntas da vaga…</div></div>
+    <div id="tr-in" style="margin-top:10px" hidden><textarea class="inp" id="tr-t" rows="3" maxlength="1500" placeholder="Escreva a sua resposta como falaria na entrevista"></textarea><div class="row end" style="margin-top:8px;gap:8px">${'webkitSpeechRecognition' in window || 'SpeechRecognition' in window ? '<button class="btn ghost sm" id="tr-mic">🎤 Falar</button>' : ''}<button class="btn" id="tr-ok">Responder</button></div></div>`, { size: 'lg' });
+  const ms = $('#tr-ms', m), add = (h, eu) => { ms.insertAdjacentHTML('beforeend', `<div class="msg ${eu ? 'eu' : ''}">${h}</div>`); ms.scrollTop = ms.scrollHeight; };
+  const perguntar = () => { if (T.i >= T.pergs.length) return fim(); add(`<b>Pergunta ${T.i + 1} de ${T.pergs.length}:</b> ${esc(T.pergs[T.i])}`); $('#tr-in', m).hidden = false; $('#tr-t', m).value = ''; $('#tr-t', m).focus(); };
+  const fim = () => { $('#tr-in', m).hidden = true; const media = T.notas.length ? Math.round(T.notas.reduce((s, x) => s + x, 0) / T.notas.length * 10) / 10 : 0;
+    try { localStorage.setItem(TR60.k(a.id), String(treinosFeitos60(a.id) + 1)); } catch (e) { }
+    add(`<b>Treino concluído! 🎉</b><br>Sua média: <b>${String(media).replace('.', ',')}/10</b>.<br><br><b>Para treinar antes da entrevista:</b><br>${T.hist.map(h => '• ' + esc(h)).join('<br>')}<br><br>Dica geral: chegue 10 minutos antes, leve um documento com foto e fale de situações reais que você viveu.`); };
+  const responder = async () => { const t = $('#tr-t', m).value.trim(); if (t.length < 8) return toast('Escreva um pouco mais na resposta.', true); const b = $('#tr-ok', m); b.disabled = true; b.textContent = 'Avaliando…'; add(esc(t), true);
+    try { const r = await treinoApi60({ acao: 'avaliar', cargo, pergunta: T.pergs[T.i], resposta: t }); T.notas.push(r.nota); if (r.melhorar) T.hist.push(r.melhorar);
+      add(`<b>Dica da IA</b><br><span style="color:var(--ok)">✓ Bom:</span> ${esc(r.bom)}<br><span style="color:var(--warn)">↗ Melhore:</span> ${esc(r.melhorar)}<br><span class="hint">Nota desta resposta: ${r.nota}/10</span>`); T.i++; perguntar(); }
+    catch (e) { toast(e.message, true); ms.lastElementChild && ms.lastElementChild.remove(); }
+    b.disabled = false; b.textContent = 'Responder'; };
+  $('#tr-ok', m).onclick = responder; $('#tr-t', m).onkeydown = e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) responder(); };
+  const mic = $('#tr-mic', m); if (mic) mic.onclick = () => { const R = window.SpeechRecognition || window.webkitSpeechRecognition, rc = new R(); rc.lang = 'pt-BR'; rc.interimResults = false; mic.textContent = '🎤 Ouvindo…';
+    rc.onresult = e => { const tx = [...e.results].map(x => x[0].transcript).join(' '); const ta = $('#tr-t', m); ta.value = (ta.value ? ta.value + ' ' : '') + tx; }; rc.onend = () => { mic.textContent = '🎤 Falar'; }; rc.onerror = () => { mic.textContent = '🎤 Falar'; toast('Não consegui ouvir. Escreva a resposta.', true); }; rc.start(); };
+  treinoApi60({ acao: 'perguntas', cargo, descricao: desc }).then(r => { T.pergs = r.perguntas || []; ms.innerHTML = '<div class="msg">Vamos treinar! São ' + T.pergs.length + ' perguntas parecidas com as da entrevista. Responda do seu jeito, com exemplos reais.</div>'; perguntar(); })
+    .catch(e => { ms.innerHTML = `<div class="msg">${esc(e.message)}</div>`; });
+}
+{ const _vm60 = vMinhas; vMinhas = function (el) {
+  const r = _vm60.apply(this, arguments);
+  try { const l = P.apps.slice().sort((a, b) => (b.atualizadoEm || b.criadoEm).localeCompare(a.atualizadoEm || a.criadoEm));
+    $$('article.panel', el).forEach((art, i) => { const a = l[i]; if (!a || final(etapaC(a))) return; const n = treinosFeitos60(a.id);
+      const tr = art.querySelector('.trilho') || art.querySelector('p.hint'); const html = `<div class="acao"><div style="flex:1"><b>Treine a entrevista com IA</b><div class="hint">5 perguntas desta vaga, com dicas do que melhorar. ${n ? `Você já treinou ${n} de ${TR60.max} vezes.` : 'O RH não vê o treino.'}</div></div><button class="btn sec" data-tr60="${esc(a.id)}"${n >= TR60.max ? ' disabled' : ''}>Treinar agora</button></div>`;
+      if (tr) tr.insertAdjacentHTML('afterend', html); else art.insertAdjacentHTML('beforeend', html); });
+    $$('[data-tr60]', el).forEach(b => b.onclick = () => treino60(P.apps.find(x => x.id === b.dataset.tr60)));
+  } catch (e) { }
+  return r;
+}; }
+</script>
 </body></html>
