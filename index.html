@@ -1096,8 +1096,8 @@ function vEquipe(el) {
     { foot: '<button class="btn sec" data-close>Cancelar</button><button class="btn" id="eq-ok">Adicionar</button>', onMount: m => $('#eq-ok', m).onclick = async () => { const nm = $('#eq-nm', m).value.trim(), e = $('#eq-e', m).value.trim().toLowerCase(), s = $('#eq-s', m).value; if (nm.length < 2 || !emailOk(e)) return toast('Informe nome e e-mail válidos.', true);
       const b = $('#eq-ok', m); b.disabled = true; try { const aux = firebase.initializeApp(FIREBASE_CONFIG, 'rs-aux-' + Date.now()).auth(); await aux.setPersistence(firebase.auth.Auth.Persistence.NONE); const cr = await aux.createUserWithEmailAndPassword(e, s); const nid = cr.user.uid; await aux.signOut();
         await db.doc(`users/${nid}`).set({ eid: S.eid, role: $('#eq-p', m).value, loja: $('#eq-lj', m).value.trim(), nome: nm, email: e, ativo: true, criadoEm: agora(), por: S.me.nome }); log(`Adicionou ${nm} à equipe`); closeModal(); toast('Pessoa adicionada.'); } catch (er) { b.disabled = false; toast(msgErro(er), true); } } });
-  $$('[data-lj]', el).forEach(b => b.onclick = async () => { const u = S.d.users.find(x => x.id === b.dataset.lj), v = prompt(`Loja de ${u.nome}:`, u.loja || ''); if (v === null) return; await db.doc(`users/${u.id}`).update({ loja: v.trim().slice(0, 120) }); log(`Definiu a loja de ${u.nome}: ${v.trim()}`); toast('Loja atualizada.'); });
-  $$('[data-pp]', el).forEach(s => s.onchange = async () => { if (s.value === 'gerente') { const u = S.d.users.find(x => x.id === s.dataset.pp) || {}, lj = prompt(`Qual loja ${u.nome || ''} gerencia?`, u.loja || ''); if (lj !== null) await db.doc(`users/${s.dataset.pp}`).update({ loja: lj.trim().slice(0, 120) }); } await db.doc(`users/${s.dataset.pp}`).update({ role: s.value }); log(`Mudou o papel de ${(S.d.users.find(u => u.id === s.dataset.pp) || {}).nome} para ${PAPEIS[s.value]}`); toast('Papel atualizado.'); });
+  $$('[data-lj]', el).forEach(b => b.onclick = async () => { const u = S.d.users.find(x => x.id === b.dataset.lj), v = (await nxPrompt(`Loja de ${u.nome}:`, u.loja || '')); if (v === null) return; await db.doc(`users/${u.id}`).update({ loja: v.trim().slice(0, 120) }); log(`Definiu a loja de ${u.nome}: ${v.trim()}`); toast('Loja atualizada.'); });
+  $$('[data-pp]', el).forEach(s => s.onchange = async () => { if (s.value === 'gerente') { const u = S.d.users.find(x => x.id === s.dataset.pp) || {}, lj = (await nxPrompt(`Qual loja ${u.nome || ''} gerencia?`, u.loja || '')); if (lj !== null) await db.doc(`users/${s.dataset.pp}`).update({ loja: lj.trim().slice(0, 120) }); } await db.doc(`users/${s.dataset.pp}`).update({ role: s.value }); log(`Mudou o papel de ${(S.d.users.find(u => u.id === s.dataset.pp) || {}).nome} para ${PAPEIS[s.value]}`); toast('Papel atualizado.'); });
   $$('[data-at]', el).forEach(b => b.onclick = async () => { const u = S.d.users.find(x => x.id === b.dataset.at); await db.doc(`users/${u.id}`).update({ ativo: u.ativo === false }); log(`${u.ativo === false ? 'Reativou' : 'Desativou'} ${u.nome}`); });
 }
 /* ---------- Configurações ---------- */
@@ -1670,7 +1670,7 @@ function vIndicacoes(el) {
   const cf = $('#in-cfg', el); if (cf) cf.onclick = () => modal('Regras do bônus de indicação', `<div class="fld"><label for="bi-v">Valor do bônus (R$, deixe 0 para não pagar bônus)</label><input class="inp" id="bi-v" inputmode="decimal" value="${String(num(S.emp.bonusIndicacao) || 0).replace('.', ',')}"></div><div class="fld"><label for="bi-d">Pagar depois de quantos dias do contratado na empresa</label><input class="inp" type="number" min="0" id="bi-d" value="${S.emp.bonusDias || 90}"></div><p class="hint">O valor aparece para quem recebe o link de indicação.</p>`,
     { size: 'sm', foot: '<button class="btn sec" data-close>Cancelar</button><button class="btn" id="bi-ok">Salvar</button>', onMount: m => $('#bi-ok', m).onclick = async () => { await emp(S.eid).update({ bonusIndicacao: num($('#bi-v', m).value), bonusDias: Math.max(0, parseInt($('#bi-d', m).value) || 0) }); log('Atualizou as regras do bônus de indicação'); closeModal(); toast('Regras salvas.'); } });
   $$('[data-il]', el).forEach(b => b.onclick = () => modalLinkInd(S.d.ind.find(x => x.id === b.dataset.il)));
-  $$('[data-ix]', el).forEach(b => b.onclick = async () => { const x = S.d.ind.find(y => y.id === b.dataset.ix); if (!confirm(`Remover ${x.nome}? Os candidatos já indicados continuam marcados.`)) return; await sub(S.eid, 'indicadores').doc(x.id).delete(); log(`Removeu o indicador ${x.nome}`); });
+  $$('[data-ix]', el).forEach(b => b.onclick = async () => { const x = S.d.ind.find(y => y.id === b.dataset.ix); if (!(await nxConfirm(`Remover ${x.nome}? Os candidatos já indicados continuam marcados.`))) return; await sub(S.eid, 'indicadores').doc(x.id).delete(); log(`Removeu o indicador ${x.nome}`); });
   $$('[data-ab]', el).forEach(b => b.onclick = () => abrirCand(b.dataset.ab));
   $$('[data-bp]', el).forEach(b => b.onclick = async () => { const a = S.d.apps.find(x => x.id === b.dataset.bp); await sub(S.eid, 'apps').doc(a.id).update({ bonusPago: { em: agora(), por: S.me.nome, valor: num(S.emp.bonusIndicacao) } }); log(`Marcou como pago o bônus da indicação de ${a.perfil.nome}`); toast('Bônus marcado como pago.'); });
 }
@@ -1721,7 +1721,7 @@ function cfgRH(w) {
       await SUP.db.doc(`tenants/${tid}/admRec/${id}`).set({ id, token, status: 'novo', origem: 'recrutamento', recebidoEm: agora(), nome: 'Teste de conexão do Recrutamento', teste: true, empresaRS: S.emp.nome || '' });
       await sub(S.eid, 'config').doc('rh').set({ tid, token, auto: $('#rh-a', w).checked, em: c.em || agora(), desde: c.desde || agora(), por: S.me.nome }); log('Conectou o NEXUM RH'); toast('Conectado! Um aviso de teste apareceu no NEXUM RH.'); }
     catch (er) { b.disabled = false; toast(er && er.code === 'permission-denied' ? 'O NEXUM RH recusou o código ou a chave. Confira e tente de novo.' : 'Não foi possível conectar: ' + (er.code || er.message), true); } };
-  const x = $('#rh-x', w); if (x) x.onclick = async () => { if (!confirm('Desconectar do NEXUM RH? Os próximos aprovados não serão enviados.')) return; await sub(S.eid, 'config').doc('rh').delete(); log('Desconectou o NEXUM RH'); toast('Desconectado.'); setTimeout(() => cfgRH(w), 300); };
+  const x = $('#rh-x', w); if (x) x.onclick = async () => { if (!(await nxConfirm('Desconectar do NEXUM RH? Os próximos aprovados não serão enviados.'))) return; await sub(S.eid, 'config').doc('rh').delete(); log('Desconectou o NEXUM RH'); toast('Desconectado.'); setTimeout(() => cfgRH(w), 300); };
 }
 /* ---------- CSS da tela do gerente ---------- */
 document.head.insertAdjacentHTML('beforeend', `<style>
@@ -1766,7 +1766,7 @@ function formLojaRS(l, depois) {
         try { let id = l && l.id; if (id) await sub(S.eid, 'lojas').doc(id).set(d, { merge: true }); else { const r = await sub(S.eid, 'lojas').add({ ...d, criadoEm: agora() }); id = r.id; }
           if (l) { const vs = S.d.vagas.filter(v => v.lojaId === l.id && (v.loja !== n || v.lojaCidade !== d.cidade)); for (const v of vs) await sub(S.eid, 'vagas').doc(v.id).update({ loja: n, lojaCidade: d.cidade }); }
           log(`${l ? 'Editou' : 'Cadastrou'} a loja ${n}`); closeModal(); toast('Loja salva.'); depois && depois(id); } catch (er) { toast(msgErro(er), true); } };
-      const x = $('#lj-x', m); if (x) x.onclick = async () => { if (S.d.vagas.some(v => v.lojaId === l.id && v.status === 'aberta')) return toast('Há vagas abertas nesta loja. Feche ou mude a loja delas antes.', true); if (!confirm(`Excluir a loja ${l.nome}?`)) return; await sub(S.eid, 'lojas').doc(l.id).delete(); log(`Excluiu a loja ${l.nome}`); closeModal(); depois && depois(); }; } });
+      const x = $('#lj-x', m); if (x) x.onclick = async () => { if (S.d.vagas.some(v => v.lojaId === l.id && v.status === 'aberta')) return toast('Há vagas abertas nesta loja. Feche ou mude a loja delas antes.', true); if (!(await nxConfirm(`Excluir a loja ${l.nome}?`))) return; await sub(S.eid, 'lojas').doc(l.id).delete(); log(`Excluiu a loja ${l.nome}`); closeModal(); depois && depois(); }; } });
 }
 function cfgLojas(w) {
   const l = (S.d.lojas || []).slice().sort((a, b) => a.nome.localeCompare(b.nome));
@@ -2203,7 +2203,7 @@ if (iniciarFirebase('rs-recrutador')) auth.onAuthStateChanged(u => { if (S.crian
 
 /* LOTE 17: link de pagamento (Asaas) enviado pelo atendente no chat do suporte */
 function supPagCard(pg) { const v = 'R$ ' + (+pg.valor || 0).toFixed(2).replace('.', ','), dt = String(pg.vencimento || '').split('-').reverse().join('/'); return `<div class="sp-pg"><b>💳 ${v}</b><span>vence em ${dt}</span><div class="sp-pg-b"><a href="${esc(pg.fatura)}" target="_blank" rel="noopener">Pagar agora</a>${pg.pix ? `<button type="button" data-sppix="${esc(pg.pix)}">Copiar PIX</button>` : ''}</div></div>`; }
-document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-sppix]'); if (!b) return; (navigator.clipboard ? navigator.clipboard.writeText(b.dataset.sppix) : Promise.reject()).then(() => { b.textContent = 'Copiado!'; setTimeout(() => { b.textContent = 'Copiar PIX'; }, 2000); }).catch(() => prompt('Copie:', b.dataset.sppix)); });
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-sppix]'); if (!b) return; (navigator.clipboard ? navigator.clipboard.writeText(b.dataset.sppix) : Promise.reject()).then(() => { b.textContent = 'Copiado!'; setTimeout(() => { b.textContent = 'Copiar PIX'; }, 2000); }).catch(() => nxPrompt('Copie:', b.dataset.sppix)); });
 document.head.insertAdjacentHTML('beforeend', `<style>.sp-pg{margin-top:8px;padding:10px 12px;border-radius:12px;background:#fff;border:1px solid #C9D6F2;display:flex;flex-direction:column;gap:2px;white-space:normal}.sp-pg span{font-size:12.5px;color:#6B7280}.sp-pg-b{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}.sp-pg-b a,.sp-pg-b button{flex:1;text-align:center;padding:8px 10px;border-radius:9px;font-weight:700;font-size:13.5px;text-decoration:none;cursor:pointer;border:1px solid #1F5FE8}.sp-pg-b a{background:#1F5FE8;color:#fff}.sp-pg-b button{background:#fff;color:#1F5FE8}</style>`);
 /* =====================================================================
    LOTE 18: licença do Recrutamento. Quem paga (site, RH ou renovação)
@@ -2820,7 +2820,7 @@ function msgVarios() {
       m.addEventListener('change', cont); cont();
       $('#mv-ok', m).onclick = async ev => {
         const t = $('#mv-t', m).value.trim(), ids = cks().filter(c => c.checked).map(c => c.dataset.mva); if (!t) return toast('Escreva a mensagem.', true); if (!ids.length) return toast('Marque pelo menos um candidato.', true);
-        if (!confirm(`Enviar esta mensagem para ${ids.length} candidato(s)?`)) return; ev.currentTarget.disabled = true; let n = 0;
+        if (!(await nxConfirm(`Enviar esta mensagem para ${ids.length} candidato(s)?`))) return; ev.currentTarget.disabled = true; let n = 0;
         for (const id of ids) { const a = S.d.apps.find(x => x.id === id); if (!a) continue; const txt = t.replace(/\{nome\}/g, primeiro(a.perfil.nome)).replace(/\{vaga\}/g, v(a.vagaId).titulo || a.vagaTitulo || 'a vaga').replace(/\{empresa\}/g, S.emp.nome || '');
           try { await sub(S.eid, 'apps').doc(id).update({ mensagens: [...(a.mensagens || []), { de: 'rh', t: txt, por: S.me.nome, em: agora() }], atualizadoEm: agora() }); n++; } catch (e) { } }
         log(`Mandou mensagem para ${n} candidato(s)`); closeModal(); toast(`Mensagem enviada para ${n} candidato(s).`);
@@ -3566,5 +3566,165 @@ function av39Modal(depois) {
     if (n) toast(`${n} convite(s) também por e-mail ou WhatsApp.`); };
 } catch (e) { console.warn(e); } return r; }; }
 
+</script>
+<script>
+/* =====================================================================
+   LOTE 61 (recrutador): modais melhores (vale para todos os modais do sistema)
+   1 pergunta antes de descartar o que foi preenchido · 2 rodapé fixo · 3 no celular abre de baixo para cima
+   4 modal sobre modal (volta para o primeiro) · 5 confirmações no visual do NEXUM · 6 botão que trava enquanto salva
+   7 erro no campo · 8 rascunho automático · 9 teclado (Enter, Esc, Tab, foco) · 10 etapas em formulário longo
+   11 tamanhos padrão · 12 animação e fundo travado
+   ===================================================================== */
+function nxModalKit(cfg) {
+  if (window.__nxKit) return; window.__nxKit = cfg;
+  const W = window, D = document, esc2 = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const escuro = cfg.tema === 'escuro', PERIGO = /excluir|apagar|desligar|remover|tirar|descartar|bloquear|cancelar a|cancelar o|cancelar est|encerrar|desativar|estornar|reprovar|recusar/i;
+  /* ---------- estilos ---------- */
+  const OV = cfg.ov, BOX = cfg.box, BODY = cfg.body, FOOT = cfg.foot, HEAD = cfg.head, R = cfg.root;
+  const css = `
+.nxd-ov{position:fixed;inset:0;z-index:2147483000;background:rgba(6,14,36,.55);display:flex;align-items:center;justify-content:center;padding:16px;animation:nxFd .14s ease-out;backdrop-filter:blur(2px)}
+.nxd{width:100%;max-width:420px;border-radius:16px;padding:20px 20px 16px;box-shadow:0 24px 70px rgba(6,14,36,.35);animation:nxPop .18s ease-out;font:inherit;${escuro ? 'background:#0A1636;color:#EAF1FF;border:1px solid #233A6E' : 'background:#fff;color:#14203D'}}
+.nxd h4{margin:0 0 6px;font-size:17px;line-height:1.3}.nxd p{margin:0;font-size:14.5px;line-height:1.5;white-space:pre-wrap;${escuro ? 'color:#C8D6F2' : 'color:#46507A'}}
+.nxd input{width:100%;margin-top:12px;height:46px;border-radius:12px;padding:0 14px;font:inherit;font-size:15px;outline:none;${escuro ? 'background:rgba(255,255,255,.06);color:#fff;border:1.5px solid #233A6E' : 'background:#fff;color:#14203D;border:1.5px solid #D5DCEB'}}.nxd input:focus{border-color:#1F6BFF;box-shadow:0 0 0 3px rgba(31,107,255,.18)}
+.nxd-b{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}.nxd-b button{min-height:44px;padding:0 18px;border-radius:12px;font:inherit;font-weight:700;font-size:14.5px;cursor:pointer;border:1.5px solid transparent}
+.nxd-b .nao{background:transparent;${escuro ? 'color:#C8D6F2;border-color:#233A6E' : 'color:#14203D;border-color:#D5DCEB'}}.nxd-b .sim{background:#1F6BFF;color:#fff}.nxd-b .sim.perigo{background:#D92D20}
+@keyframes nxFd{from{opacity:0}to{opacity:1}}@keyframes nxPop{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}@keyframes nxSobe{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+@keyframes nxGira{to{transform:rotate(360deg)}}
+.nx-busy{position:relative;pointer-events:none;opacity:.85}.nx-busy:after{content:"";display:inline-block;width:14px;height:14px;margin-left:8px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:nxGira .7s linear infinite;vertical-align:-2px}
+.nx-erro{border-color:#D92D20!important;box-shadow:0 0 0 3px rgba(217,45,32,.14)!important}.nx-erro-msg{color:#D92D20;font-size:12.5px;font-weight:600;margin:4px 0 0}
+.nx-ban{border-radius:12px;padding:10px 12px;margin:0 0 12px;font-size:13.5px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.nx-ban.err{background:#FDECEC;color:#9B1C14;border:1px solid #F5C2BE}.nx-ban.ras{background:#EAF1FF;color:#14306E;border:1px solid #C9D6F2}.nx-ban b{flex:1;min-width:160px}.nx-ban button{border:0;border-radius:9px;padding:7px 12px;font:inherit;font-weight:700;font-size:13px;cursor:pointer;background:#1F6BFF;color:#fff}.nx-ban button.s{background:transparent;color:inherit;text-decoration:underline}
+.nx-et{position:sticky;top:0;z-index:2;display:flex;gap:6px;overflow-x:auto;padding:8px 0 10px;margin:-6px 0 8px;scrollbar-width:none}.nx-et::-webkit-scrollbar{display:none}.nx-et button{flex:none;border:1.5px solid #D5DCEB;background:#fff;border-radius:99px;padding:6px 12px;font:inherit;font-size:12.5px;font-weight:600;color:#46507A;cursor:pointer;white-space:nowrap}.nx-et button.on{border-color:#1F6BFF;background:#EAF1FF;color:#1749BE}.nx-et i{display:block;position:absolute;left:0;bottom:4px;height:3px;border-radius:3px;background:#1F6BFF;transition:width .2s}
+.nx-alca{display:none}
+html.nx-trava,html.nx-trava body{overflow:hidden!important}html.nx-trava #sup-b,html.nx-trava #sp-bol,html.nx-trava #sp-pn{display:none!important}@media (max-width:640px){html.nx-trava .toast,html.nx-trava #toast,html.nx-trava #toasts{top:calc(12px + env(safe-area-inset-top));bottom:auto!important}}html.nx-trava .content{overflow:hidden!important}
+${R ? `${OV}{align-items:center!important;overflow:hidden!important}
+${BOX}{display:flex!important;flex-direction:column;max-height:calc(100dvh - 32px);border-radius:16px;animation:nxPop .18s ease-out}
+${BODY}{overflow-y:auto;overflow-x:hidden;flex:1 1 auto;min-height:0;overscroll-behavior:contain}
+${FOOT}{flex:none;position:sticky;bottom:0;z-index:3;background:inherit;border-bottom-left-radius:16px;border-bottom-right-radius:16px}
+${HEAD}{flex:none}
+${BOX}.nx-lg{max-width:920px}
+@media (max-width:640px){${OV}{align-items:flex-end!important;padding:0!important}${BOX}{max-width:100%!important;width:100%!important;max-height:94dvh;border-radius:20px 20px 0 0!important;animation:nxSobe .22s ease-out}${FOOT}{border-radius:0;padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+.nx-alca{display:block;flex:none;width:44px;height:5px;border-radius:5px;background:#C9D1E3;margin:8px auto 0;touch-action:none}}` : ''}`;
+  const st = D.createElement('style'); st.id = 'nx-kit61'; st.textContent = css; D.head.appendChild(st);
+
+  /* ---------- 5. confirmações e perguntas no visual do NEXUM ---------- */
+  function dialogo(o) {
+    return new Promise(ok => {
+      const prev = D.activeElement, ov = D.createElement('div'); ov.className = 'nxd-ov'; ov.setAttribute('role', 'alertdialog'); ov.setAttribute('aria-modal', 'true');
+      const perigo = o.perigo != null ? o.perigo : PERIGO.test(o.msg || ''), tit = o.titulo || (o.prompt ? 'Preencha' : perigo ? 'Tem certeza?' : 'Confirmar');
+      ov.innerHTML = `<div class="nxd"><h4>${esc2(tit)}</h4><p>${esc2(o.msg || '')}</p>${o.prompt ? `<input type="text" value="${esc2(o.padrao == null ? '' : o.padrao)}" aria-label="${esc2(o.msg || 'Resposta')}">` : ''}<div class="nxd-b">${o.so ? '' : `<button type="button" class="nao">${esc2(o.nao || 'Cancelar')}</button>`}<button type="button" class="sim ${perigo && !o.prompt ? 'perigo' : ''}">${esc2(o.sim || (o.so ? 'Entendi' : perigo ? 'Sim, continuar' : 'OK'))}</button></div></div>`;
+      D.body.appendChild(ov); W.__nxDlg = ov;
+      const inp = ov.querySelector('input'), fim = v => { if (!ov.isConnected) return; ov.remove(); W.__nxDlg = null; try { prev && prev.focus && prev.focus(); } catch (e) { } ok(v); };
+      ov.querySelector('.sim').onclick = () => fim(o.prompt ? inp.value : true); const n = ov.querySelector('.nao'); if (n) n.onclick = () => fim(o.prompt ? null : false);
+      ov.addEventListener('mousedown', e => { if (e.target === ov) fim(o.prompt ? null : false); });
+      ov.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fim(o.prompt ? null : false); } else if (e.key === 'Enter' && (inp ? D.activeElement === inp : true)) { e.preventDefault(); e.stopPropagation(); ov.querySelector('.sim').click(); }
+        else if (e.key === 'Tab') { const f = [...ov.querySelectorAll('input,button')]; const i = f.indexOf(D.activeElement); e.preventDefault(); f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus(); } });
+      setTimeout(() => { if (inp) { inp.focus(); inp.select(); } else ov.querySelector('.sim').focus(); }, 30);
+    });
+  }
+  W.nxConfirm = (msg, o) => dialogo({ ...(o || {}), msg: String(msg == null ? '' : msg) });
+  W.nxPrompt = (msg, padrao, o) => dialogo({ ...(o || {}), msg: String(msg == null ? '' : msg), prompt: true, padrao });
+  W.nxAviso = (msg, o) => dialogo({ ...(o || {}), msg: String(msg == null ? '' : msg), so: true });
+  if (!R) return;
+
+  /* ---------- estado ---------- */
+  const raiz = () => D.querySelector(R), caixaAtual = () => { const r = raiz(); return r ? r.querySelector(BOX) : null; };
+  let ultimoFoco = null, ultimoClique = { t: 0, el: null }, aberto = null; const pilha = [], guarda = D.createElement('div'); guarda.id = 'nx-pilha'; guarda.style.display = 'none';
+  D.addEventListener('DOMContentLoaded', () => D.body.appendChild(guarda)); if (D.body) D.body.appendChild(guarda);
+  D.addEventListener('focusin', e => { const r = raiz(); if (r && !r.contains(e.target) && !(W.__nxDlg && W.__nxDlg.contains(e.target))) ultimoFoco = e.target; }, true);
+  D.addEventListener('pointerdown', e => { ultimoClique = { t: Date.now(), el: e.target }; }, true);
+  const campos = b => [...b.querySelectorAll('input,select,textarea')].filter(x => !['hidden', 'file', 'password', 'button', 'submit', 'image', 'reset'].includes(x.type) && !x.closest('.nx-et,.nx-ban') && !/^cc-/.test(x.autocomplete || ''));
+  const titulo = b => { const h = b.querySelector(HEAD + ' h3, ' + HEAD + ' h2, h3'); return (h ? h.textContent : '').trim().slice(0, 80); };
+  const chaveR = b => 'nxRasc:' + (cfg.sistema || '') + ':' + titulo(b);
+
+  /* ---------- 8. rascunho automático ---------- */
+  function salvarRasc(b) { const cs = campos(b); if (cs.length < 5) return; const v = cs.map((x, i) => ({ i, id: x.id || '', nm: x.name || '', t: x.type, v: x.type === 'checkbox' || x.type === 'radio' ? x.checked : String(x.value || '').slice(0, 5000) }));
+    try { localStorage.setItem(chaveR(b), JSON.stringify({ em: Date.now(), n: cs.length, v })); } catch (e) { } }
+  function limparRasc(b) { try { localStorage.removeItem(chaveR(b)); } catch (e) { } }
+  function ofertaRasc(b) {
+    const cs = campos(b); if (cs.length < 5) return; let r = null; try { r = JSON.parse(localStorage.getItem(chaveR(b)) || 'null'); } catch (e) { } if (!r || !r.v || Date.now() - r.em > 7 * 864e5) return;
+    const mudou = r.v.some(x => { const c = (x.id && b.querySelector('#' + CSS.escape(x.id))) || cs[x.i]; if (!c) return false; return x.t === 'checkbox' || x.t === 'radio' ? c.checked !== x.v : String(c.value) !== String(x.v); }); if (!mudou) return;
+    const bd = b.querySelector(BODY) || b; const ban = D.createElement('div'); ban.className = 'nx-ban ras'; ban.innerHTML = `<b>Você tem um rascunho de ${new Date(r.em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}. Continuar de onde parou?</b><button type="button">Continuar</button><button type="button" class="s">Descartar</button>`;
+    bd.insertBefore(ban, bd.firstChild);
+    ban.querySelector('button').onclick = () => { r.v.forEach(x => { const c = (x.id && b.querySelector('#' + CSS.escape(x.id))) || cs[x.i]; if (!c) return; if (x.t === 'checkbox' || x.t === 'radio') c.checked = !!x.v; else c.value = x.v; c.dispatchEvent(new Event('input', { bubbles: true })); c.dispatchEvent(new Event('change', { bubbles: true })); }); b.__nxSujo = true; ban.remove(); };
+    ban.querySelector('.s').onclick = () => { limparRasc(b); ban.remove(); };
+  }
+  /* ---------- 10. etapas em formulário longo ---------- */
+  function etapas(b) {
+    const bd = b.querySelector(BODY); if (!bd || bd.querySelector('.nx-et')) return;
+    const hs = [...bd.querySelectorAll('h3,h4,legend,.sec-t,.fs-t')].filter(h => h.offsetParent !== null && h.textContent.trim().length > 1 && !h.closest('.nx-ban,table,.nxd'));
+    if (hs.length < 3 || bd.scrollHeight < bd.clientHeight * 1.5) return;
+    const nav = D.createElement('div'); nav.className = 'nx-et'; nav.style.background = getComputedStyle(b).backgroundColor || '#fff';
+    nav.innerHTML = hs.slice(0, 8).map((h, i) => `<button type="button" data-i="${i}">${i + 1} ${esc2(h.textContent.trim().slice(0, 22))}</button>`).join('') + '<i></i>';
+    bd.insertBefore(nav, bd.firstChild); const barra = nav.querySelector('i');
+    nav.querySelectorAll('button').forEach(x => x.onclick = () => { const h = hs[+x.dataset.i]; bd.scrollTo({ top: h.offsetTop - nav.offsetHeight - 6, behavior: 'smooth' }); });
+    const marca = () => { const y = bd.scrollTop + nav.offsetHeight + 12; let k = 0; hs.forEach((h, i) => { if (h.offsetTop <= y) k = i; }); nav.querySelectorAll('button').forEach((x, i) => x.classList.toggle('on', i === k)); barra.style.width = Math.min(100, Math.round(bd.scrollTop / Math.max(1, bd.scrollHeight - bd.clientHeight) * 100)) + '%'; };
+    bd.addEventListener('scroll', marca, { passive: true }); marca();
+  }
+  /* ---------- prepara cada modal que abre ---------- */
+  function preparar(b) {
+    if (b.__nxOk) return; b.__nxOk = true; b.__nxSujo = false; b.__nxAbriu = Date.now();
+    if (!b.matches('.lg,.xl,.sm,.full,.nx-lg') && b.querySelector('table') && (b.querySelector('table').offsetWidth || 0) > 640) b.classList.add('nx-lg');
+    const al = D.createElement('div'); al.className = 'nx-alca'; al.setAttribute('aria-hidden', 'true'); b.insertBefore(al, b.firstChild);
+    let tm = null; b.addEventListener('input', e => { if (!e.isTrusted) return; b.__nxSujo = true; clearTimeout(tm); tm = setTimeout(() => salvarRasc(b), 600); const c = e.target.closest('.nx-erro'); if (c) { c.classList.remove('nx-erro'); const m = c.parentNode && c.parentNode.querySelector('.nx-erro-msg'); if (m) m.remove(); } });
+    b.addEventListener('change', e => { if (e.isTrusted) { b.__nxSujo = true; clearTimeout(tm); tm = setTimeout(() => salvarRasc(b), 600); } });
+    /* 3. arrastar para baixo fecha (celular) */
+    let y0 = null; const hd = b.querySelector(HEAD); [al, hd].forEach(z => { if (!z) return; z.addEventListener('touchstart', e => { y0 = e.touches[0].clientY; }, { passive: true });
+      z.addEventListener('touchmove', e => { if (y0 == null) return; const dy = e.touches[0].clientY - y0; if (dy > 0) b.style.transform = `translateY(${dy}px)`; }, { passive: true });
+      z.addEventListener('touchend', e => { if (y0 == null) return; const dy = (e.changedTouches[0].clientY - y0); y0 = null; b.style.transform = ''; if (dy > 90) tentarFechar(b); }); });
+    setTimeout(() => { if (!b.isConnected) return; ofertaRasc(b); etapas(b); }, 120);
+  }
+  /* ---------- 1. descartar o que foi preenchido? ---------- */
+  async function tentarFechar(b) {
+    if (b.__nxSujo) { const ok = await W.nxConfirm('Você preencheu dados neste formulário. Se fechar agora, o que foi digitado não será salvo.', { titulo: 'Descartar o que você preencheu?', sim: 'Descartar', nao: 'Continuar preenchendo', perigo: true }); if (!ok) return; limparRasc(b); }
+    b.__nxSujo = false; b.__nxUsuario = true; cfg.fechar();
+  }
+  D.addEventListener('mousedown', e => { const b = caixaAtual(); if (b && e.target === b.closest(OV) && e.isTrusted) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  D.addEventListener('click', e => {
+    const b = caixaAtual(); if (!b || (W.__nxDlg && W.__nxDlg.contains(e.target))) return; const ov = b.closest(OV);
+    const fechar = (e.target === ov) || (e.target.closest(cfg.x) && b.contains(e.target.closest(cfg.x)));
+    if (fechar && e.isTrusted) { e.preventDefault(); e.stopImmediatePropagation(); tentarFechar(b); return; }
+    /* 6. botão que trava enquanto salva */
+    const bt = e.target.closest(FOOT + ' button, ' + FOOT + ' .btn'); if (!bt || !b.contains(bt) || bt.matches(cfg.x) || bt.matches('.sec,.ghost,.cl,.nao') || bt.disabled) return;
+    if (bt.__nxAte && bt.__nxAte > Date.now()) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+    bt.__nxAte = Date.now() + 2000; setTimeout(() => { if (!bt.isConnected || bt.disabled) return; bt.classList.add('nx-busy'); bt.__nxTm = setTimeout(() => { bt.classList.remove('nx-busy'); }, 1750); }, 250);
+  }, true);
+  /* 9. teclado: Esc, Enter e Tab */
+  W.addEventListener('keydown', e => {
+    if (W.__nxDlg) return; const b = caixaAtual(); if (!b) return;
+    if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); tentarFechar(b); return; }
+    if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey) { const t = e.target; if (!b.contains(t) || t.tagName !== 'INPUT' || ['checkbox', 'radio', 'file', 'button', 'submit'].includes(t.type) || t.closest('form')) return;
+      const ps = [...b.querySelectorAll(FOOT + ' button, ' + FOOT + ' .btn')].filter(x => !x.matches(cfg.x) && !x.matches('.sec,.ghost,.cl') && !x.disabled && x.offsetParent !== null); if (ps.length === 1) { e.preventDefault(); ps[0].click(); } return; }
+    if (e.key === 'Tab') { const f = [...b.querySelectorAll('a[href],button,input,select,textarea,[tabindex]:not([tabindex="-1"])')].filter(x => !x.disabled && x.offsetParent !== null); if (!f.length) return; const i = f.indexOf(D.activeElement);
+      if (i < 0 || (e.shiftKey && i === 0) || (!e.shiftKey && i === f.length - 1)) { e.preventDefault(); f[e.shiftKey ? (i <= 0 ? f.length - 1 : i - 1) : (i === f.length - 1 || i < 0 ? 0 : i + 1)].focus(); } }
+  }, true);
+  /* 7. erro no campo: o aviso de erro também aparece no campo certo */
+  if (cfg.toastFn && typeof W[cfg.toastFn] === 'function') { const T0 = W[cfg.toastFn]; W[cfg.toastFn] = function (m, ruim) { const r = T0.apply(this, arguments); try { if (ruim) erroNoModal(String(m || '')); } catch (e) { } return r; }; }
+  function erroNoModal(m) {
+    const b = caixaAtual(); if (!b || !m) return; b.querySelectorAll(FOOT + ' .nx-busy').forEach(x => { x.classList.remove('nx-busy'); x.__nxAte = 0; });
+    const bd = b.querySelector(BODY) || b, low = m.toLowerCase(); let alvo = null;
+    for (const lb of bd.querySelectorAll('label')) { const t = lb.textContent.replace(/\(.*?\)|[*:]/g, '').trim().toLowerCase(); if (t.length < 3 || t.length > 40) continue;
+      const pal = t.split(/\s+/).filter(w => w.length > 3); if (low.includes(t) || (pal.length && pal.every(w => low.includes(w)))) { const c = lb.htmlFor ? bd.querySelector('#' + CSS.escape(lb.htmlFor)) : lb.querySelector('input,select,textarea'); if (c && c.offsetParent !== null) { alvo = c; break; } } }
+    bd.querySelectorAll('.nx-ban.err').forEach(x => x.remove());
+    if (alvo) { alvo.classList.add('nx-erro'); const ant = alvo.parentNode.querySelector('.nx-erro-msg'); if (ant) ant.remove(); const d = D.createElement('div'); d.className = 'nx-erro-msg'; d.textContent = m; alvo.insertAdjacentElement('afterend', d); alvo.scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(() => { try { alvo.focus(); } catch (e) { } }, 250); }
+    else { const ban = D.createElement('div'); ban.className = 'nx-ban err'; ban.setAttribute('role', 'alert'); ban.textContent = m; bd.insertBefore(ban, bd.firstChild); bd.scrollTo({ top: 0, behavior: 'smooth' }); }
+  }
+  /* 4. modal sobre modal: o formulário de baixo fica guardado e volta quando o de cima fecha */
+  if (cfg.abrirFn && typeof W[cfg.abrirFn] === 'function') { const A0 = W[cfg.abrirFn]; W[cfg.abrirFn] = function () {
+    const b = caixaAtual(), bd = b && (b.querySelector(BODY) || b), c = ultimoClique;
+    if (b && bd && c.el && bd.contains(c.el) && Date.now() - c.t < 1500 && campos(b).length >= 2) { const ov = b.closest(OV) || b; pilha.push({ ov, onClose: cfg.estado ? cfg.estado.ler() : null, foco: ultimoFoco }); guarda.appendChild(ov); }
+    return A0.apply(this, arguments); }; }
+  /* 12. fundo travado + 9. foco volta + 4. devolve o modal guardado */
+  let opener = null;
+  const obs = new MutationObserver(() => {
+    const r = raiz(); if (!r) return; const b = r.querySelector(BOX);
+    if (b) { if (aberto && aberto !== b && !aberto.isConnected && !aberto.__nxUsuario && !guarda.contains(aberto)) limparRasc(aberto); if (!b.__nxOk) { if (!aberto) opener = ultimoFoco; preparar(b); } aberto = b; D.documentElement.classList.add('nx-trava'); return; }
+    if (aberto) { const fb = aberto; aberto = null; if (!fb.__nxUsuario) limparRasc(fb); }
+    if (pilha.length && !r.children.length) { const p = pilha.pop(); r.appendChild(p.ov); if (cfg.estado) cfg.estado.voltar(p.onClose); const bb = r.querySelector(BOX); aberto = bb; setTimeout(() => { const f = bb && campos(bb)[0]; if (f) f.focus(); }, 30); return; }
+    D.documentElement.classList.remove('nx-trava'); const o = opener; opener = null; if (o && o.isConnected && !W.__nxDlg) setTimeout(() => { try { o.focus({ preventScroll: true }); } catch (e) { } }, 20);
+  });
+  const ligar = () => { const r = raiz(); if (r) obs.observe(r, { childList: true }); else setTimeout(ligar, 500); }; ligar();
+}
+
+nxModalKit({ sistema: 'rs', root: '#modal-root', ov: '#modal-root .ov', box: '#modal-root .modal', body: '#modal-root .modal-b', foot: '#modal-root .modal-f', head: '#modal-root .modal-h', x: '[data-close],.x', fechar: () => closeModal(), toastFn: 'toast', abrirFn: 'modal' });
 </script>
 </body></html>
