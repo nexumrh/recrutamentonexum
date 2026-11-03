@@ -3727,4 +3727,100 @@ ${BOX}.nx-lg{max-width:920px}
 
 nxModalKit({ sistema: 'rs', root: '#modal-root', ov: '#modal-root .ov', box: '#modal-root .modal', body: '#modal-root .modal-b', foot: '#modal-root .modal-f', head: '#modal-root .modal-h', x: '[data-close],.x', fechar: () => closeModal(), toastFn: 'toast', abrirFn: 'modal' });
 </script>
+<script>
+/* =====================================================================
+   LOTE 65 (Recrutamento): teste pronto de atendimento, pergunta de digitação cronometrada,
+   tempo em cada etapa e custo por contratação, WhatsApp automático pelo CRM da NEXUM,
+   vagas no NEXUM Vagas e "Pedir vaga" vindo do quadro planejado do NEXUM RH
+   ===================================================================== */
+const brl65 = v => (+v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+TIPOS_Q.digitacao = 'Digitação cronometrada (1 minuto)';
+MODELOS_Q.push(
+  { titulo: 'Teste: atendimento (situações do dia a dia)', finalidade: 'candidato', instrucoes: 'Escolha a atitude que você tomaria. Não existe pegadinha.', notaMin: 60, perguntas: [
+    { tipo: 'unica', texto: 'O cliente diz que achou mais barato na internet.', opcoes: ['Mostro o que ele ganha comprando aqui (garantia, troca, instalação) e vejo se dá para negociar', 'Digo que então compre na internet', 'Baixo o preço sem consultar ninguém', 'Ignoro e atendo outro cliente'], corretas: [0], peso: 1 },
+    { tipo: 'unica', texto: 'Um cliente volta irritado com um aparelho com defeito.', opcoes: ['Escuto, peço desculpas pelo transtorno e sigo a política de troca e garantia', 'Digo que a culpa é do fabricante', 'Peço para ele voltar outro dia', 'Discuto até ele se acalmar'], corretas: [0], peso: 1 },
+    { tipo: 'unica', texto: 'A loja está cheia e um cliente espera há 10 minutos.', opcoes: ['Faço contato, aviso que já vou atender e dou uma previsão', 'Finjo que não vi', 'Paro o atendimento atual no meio', 'Peço para ele procurar outra loja'], corretas: [0], peso: 1 },
+    { tipo: 'unica', texto: 'O cliente está indeciso entre dois celulares.', opcoes: ['Pergunto como ele usa o celular e mostro qual atende melhor', 'Indico o mais caro', 'Digo que tanto faz', 'Mando ele pesquisar em casa'], corretas: [0], peso: 1 },
+    { tipo: 'unica', texto: 'Você não sabe responder uma dúvida técnica do cliente.', opcoes: ['Digo que vou confirmar com um colega ou o gerente e volto com a resposta', 'Invento uma resposta', 'Mudo de assunto', 'Digo que não é da minha conta'], corretas: [0], peso: 1 },
+    { tipo: 'unica', texto: 'Depois da venda, o que você oferece?', opcoes: ['Película, capinha e seguro que façam sentido para o cliente', 'Nada, a venda acabou', 'Tudo o que tem na loja', 'Só o que dá mais comissão'], corretas: [0], peso: 1 },
+    { tipo: 'escala', texto: 'De 1 a 5, quanto você gosta de bater metas de vendas?', peso: 1 },
+    { tipo: 'longa', texto: 'Conte uma situação em que você atendeu bem um cliente difícil.', peso: 1 }] },
+  { titulo: 'Teste: digitação', finalidade: 'candidato', instrucoes: 'Digite o texto o mais rápido e certo que conseguir. O tempo começa na primeira tecla.', notaMin: 0, perguntas: [
+    { tipo: 'digitacao', texto: 'O cliente comprou um celular de 128 GB, uma capinha e uma película. Ele pediu a nota fiscal no CPF e quer pagar em três vezes no cartão.', peso: 1, ppmMin: 30 }] });
+/* nota do teste: a digitação vale pelo acerto, proporcional à velocidade mínima */
+const dgNum65 = r => { const s = String(r || ''), p = s.match(/(\d+)\s*palavras/), a = s.match(/(\d+)%\s*de acerto/); return { ppm: p ? +p[1] : 0, acerto: a ? +a[1] : 0 }; };
+corrigir = function (quest, resp, notasEsc = {}) { let tot = 0, obt = 0, pend = 0, elim = null; const det = {};
+  (quest.perguntas || []).forEach(q => { const p = num(q.peso) || 1, v = resp ? resp[q.id] : undefined;
+    if (ehObjetiva(q)) { const certas = (q.corretas || []).map(Number).sort(); if (!certas.length) return; tot += p; const marc = v == null ? [] : (Array.isArray(v) ? v : [v]).map(Number).sort(), ok = marc.length === certas.length && marc.every((x, i) => x === certas[i]); if (ok) obt += p; det[q.id] = ok; if (!ok && q.elim) elim = q.texto; }
+    else if (q.tipo === 'digitacao') { tot += p; if (v != null) { const d = dgNum65(v), min = num(q.ppmMin) || 30; obt += p * (d.acerto / 100) * Math.min(1, d.ppm / min); det[q.id] = d.ppm >= min && d.acerto >= 90; } }
+    else if (q.tipo === 'curta' || q.tipo === 'longa') { tot += p; const n = notasEsc[q.id]; if (n == null || n === '') { if (v != null) pend++; } else obt += p * Math.max(0, Math.min(10, num(n))) / 10; } });
+  return { pct: tot ? Math.round(obt / tot * 100) : null, pend, elim, det }; };
+
+/* ---------- 18. Tempo em cada etapa e custo por contratação (em Relatórios) ---------- */
+const ORD65 = ['inscrito', 'triagem', 'teste', 'entrevista', 'aprovado', 'reprovado'];
+function passos65(a) { const out = [{ k: 'inscrito', em: a.criadoEm }], rot = Object.fromEntries(Object.entries(ETAPA).map(([k, t]) => [String(t).toLowerCase(), k]));
+  (a.historico || []).forEach(h => { const m = String(h.t || '').match(/^Movido para (.+)$/i), k = m ? rot[m[1].toLowerCase()] : /^aprovad/i.test(h.t || '') ? 'aprovado' : /^reprovad/i.test(h.t || '') ? 'reprovado' : null; if (k && h.em) out.push({ k, em: h.em }); });
+  if (a.decisao && a.decisao.em && ['aprovado', 'reprovado'].includes(a.etapa) && !out.some(x => x.k === a.etapa)) out.push({ k: a.etapa, em: a.decisao.em });
+  return out.filter(x => x.em).sort((x, y) => String(x.em).localeCompare(String(y.em))); }
+function relat65(el) {
+  const dias = S.r65Dias || 90, lim = new Date(Date.now() - dias * 864e5).toISOString(), ap = S.d.apps.filter(a => (a.criadoEm || '') >= lim), soma = {}, cont = {};
+  ap.forEach(a => { const ps = passos65(a); for (let i = 0; i < ps.length - 1; i++) { const k = ps[i].k, d = (Date.parse(ps[i + 1].em) - Date.parse(ps[i].em)) / 864e5; if (d >= 0 && d < 365) { soma[k] = (soma[k] || 0) + d; cont[k] = (cont[k] || 0) + 1; } } });
+  const linhas = ORD65.filter(k => cont[k]).map(k => ({ k, d: soma[k] / cont[k], n: cont[k] })), lenta = linhas.slice().sort((a, b) => b.d - a.d)[0], max = Math.max(1, ...linhas.map(x => x.d));
+  const contr = ap.filter(a => etapaV(a) === 'aprovado'), dur = contr.map(a => { const ps = passos65(a), f = ps.filter(x => x.k === 'aprovado').pop(); return f ? (Date.parse(f.em) - Date.parse(a.criadoEm)) / 864e5 : null; }).filter(x => x != null);
+  const gastos = []; S.d.vagas.forEach(v => (v.gastos || []).forEach(g => { if ((g.data || '') >= lim.slice(0, 10)) gastos.push({ ...g, vaga: v.titulo, vid: v.id }); }));
+  const bonus = S.d.apps.filter(a => a.bonusPago && String(a.bonusPago.em || '') >= lim).reduce((s, a) => s + num(a.bonusPago.valor || S.emp.bonusValor || 0), 0), totG = gastos.reduce((s, g) => s + num(g.valor), 0) + bonus;
+  const sec = document.createElement('section'); sec.className = 'panel'; sec.id = 'r65';
+  sec.innerHTML = `<div class="panel-head"><h2 style="flex:1">Tempo e custo</h2><select class="inp" id="r65-d" style="width:auto">${opts([['30', 'Últimos 30 dias'], ['90', 'Últimos 90 dias'], ['180', 'Últimos 180 dias'], ['365', 'Último ano']], String(dias))}</select>${ehEditor() ? '<button class="btn sec sm" id="r65-g">Lançar gasto</button>' : ''}</div>
+    <div class="kpis" style="margin:10px 0 14px"><div class="kpi"><b>${contr.length ? brl65(totG / contr.length) : '—'}</b><span>custo por contratação</span></div><div class="kpi"><b>${dur.length ? Math.round(dur.reduce((s, x) => s + x, 0) / dur.length) + ' dias' : '—'}</b><span>da inscrição à contratação</span></div><div class="kpi"><b>${lenta ? esc(ETAPA[lenta.k] || lenta.k) : '—'}</b><span>etapa mais lenta</span></div><div class="kpi"><b>${brl65(totG)}</b><span>gasto no período${bonus ? ` (bônus: ${brl65(bonus)})` : ''}</span></div></div>
+    ${linhas.length ? `<table><thead><tr><th>Etapa</th><th class="n">Dias em média</th><th class="n">Candidatos</th><th style="width:40%"></th></tr></thead><tbody>${linhas.map(x => `<tr><td>${esc(ETAPA[x.k] || x.k)}</td><td class="n">${x.d.toFixed(1).replace('.', ',')}</td><td class="n">${x.n}</td><td><div style="height:8px;border-radius:9px;background:var(--line);overflow:hidden"><i style="display:block;height:100%;width:${x.d / max * 100}%;background:${x === lenta ? 'var(--bad)' : 'var(--pri)'}"></i></div></td></tr>`).join('')}</tbody></table>` : '<p class="hint">Ainda não há histórico de etapas no período.</p>'}
+    <h3 style="font-size:14px;margin:14px 0 6px">Gastos lançados</h3>${gastos.length ? `<table><tbody>${gastos.sort((a, b) => String(b.data).localeCompare(String(a.data))).map(g => `<tr><td>${fd(g.data)}</td><td>${esc(g.desc)}<div class="hint">${esc(g.vaga)}</div></td><td class="n">${brl65(num(g.valor))}</td></tr>`).join('')}</tbody></table>` : '<p class="hint" style="margin:0">Lance anúncios pagos, cartazes, exames ou outros custos de cada vaga. O bônus de indicação pago entra sozinho.</p>'}`;
+  el.appendChild(sec); $('#r65-d', sec).onchange = e => { S.r65Dias = +e.target.value; sec.remove(); relat65(el); };
+  const g = $('#r65-g', sec); if (g) g.onclick = () => modal('Lançar gasto de recrutamento', `<div class="grid"><div class="fld full"><label for="g-v">Vaga</label><select class="inp" id="g-v">${S.d.vagas.slice().sort((a, b) => String(b.criadoEm).localeCompare(String(a.criadoEm))).map(v => `<option value="${v.id}">${esc(v.titulo)}</option>`).join('')}</select></div><div class="fld full"><label for="g-d">O que foi</label><input class="inp" id="g-d" maxlength="80" placeholder="Ex.: anúncio pago no Instagram"></div><div class="fld"><label for="g-x">Valor (R$)</label><input class="inp" id="g-x" inputmode="decimal"></div><div class="fld"><label for="g-t">Data</label><input class="inp" type="date" id="g-t" value="${iso()}"></div></div>`,
+    { foot: '<button class="btn sec" data-close>Cancelar</button><button class="btn" id="g-ok">Lançar</button>', onMount: m => $('#g-ok', m).onclick = async () => { const v = vagaDe($('#g-v', m).value), x = num(String($('#g-x', m).value).replace(/\./g, '').replace(',', '.')), d = $('#g-d', m).value.trim(); if (!v.id || !x || !d) return toast('Escolha a vaga e informe o que foi e o valor.', true);
+      try { await sub(S.eid, 'vagas').doc(v.id).update({ gastos: [...(v.gastos || []), { desc: d, valor: x, data: $('#g-t', m).value || iso(), por: S.me.nome }].slice(-60) }); log(`Lançou gasto de ${brl65(x)} na vaga ${v.titulo}`); closeModal(); toast('Gasto lançado.'); setTimeout(() => go('relat'), 300); } catch (er) { toast(msgErro(er), true); } } });
+}
+{ const _vr65 = vRelat; vRelat = function (el) { const r = _vr65.apply(this, arguments); try { relat65(el); } catch (e) { console.warn(e); } return r; }; }
+
+/* ---------- 19. WhatsApp automático em cada etapa (enviado pelo CRM da NEXUM) ---------- */
+MSGS_PADRAO.inscrito = MSGS_PADRAO.inscrito || 'Olá, {nome}! Recebemos sua candidatura para {vaga}. Você acompanha cada etapa pelo portal do candidato.';
+const WA_ET65 = [['inscrito', 'Inscrição recebida'], ['teste', 'Teste enviado'], ['entrevista', 'Chamado(a) para entrevista'], ['aprovado', 'Aprovado(a)'], ['reprovado', 'Reprovado(a)']];
+const waAuto65 = () => S.emp.waAuto || {};
+function numeroWa65(t) { let n = String(t || '').replace(/\D/g, ''); if (n.length === 10 || n.length === 11) n = '55' + n; return n.length >= 12 && n.length <= 13 ? n : ''; }
+function textoWa65(a, k) { const v = vagaDe(a.vagaId), nome = primeiro(a.perfil.nome), ent = (S.d.ent || []).filter(e => e.appId === a.id && e.status === 'agendada').sort((x, y) => String(x.inicio).localeCompare(String(y.inicio)))[0], tst = (a.testes || []).slice(-1)[0];
+  const vars = { nome, vaga: v.titulo || a.vagaTitulo || '', prazo: tst && tst.prazo ? fd(tst.prazo) : '', data: ent && ent.inicio ? new Date(ent.inicio).toLocaleString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : 'escolha o horário pelo portal' };
+  return `${msg(k, vars)}\n\nPortal do candidato: ${linkPortal(a.vagaId)}`.slice(0, 1000); }
+async function enfileirarWa65(a, k) { const n = numeroWa65(a.perfil && a.perfil.telefone); if (!n || ocultar(a)) return false; if (!(await supConectar())) return false; const id = `${S.eid}_${a.id}_${k}`.replace(/[^\w-]/g, '').slice(0, 150);
+  try { await SUP.db.collection('recrutWa').doc(id).set({ id, eid: S.eid, appId: a.id, nome: String(a.perfil.nome || '').slice(0, 120), numero: n, empresa: String(S.emp.nome || '').slice(0, 120), vaga: String(vagaDe(a.vagaId).titulo || a.vagaTitulo || '').slice(0, 120), etapa: k, texto: textoWa65(a, k), status: 'pendente', em: agora(), origem: 'recrutamento' }); return true; } catch (e) { return false; } }
+const WA65 = { base: null };
+setInterval(() => { try { if (!S || !S.d || !S.d.apps || !S.emp || !S.me || !ehEditor()) return; const cfg = waAuto65(), on = WA_ET65.some(([k]) => cfg[k]), mapa = {}; S.d.apps.forEach(a => mapa[a.id] = etapaV(a));
+  if (!WA65.base) { WA65.base = mapa; return; } if (!on) { WA65.base = mapa; return; }
+  S.d.apps.forEach(a => { const ant = WA65.base[a.id], et = mapa[a.id], rec = Date.now() - Date.parse(a.atualizadoEm || a.criadoEm || 0) < 15 * 60000;
+    if (ant === undefined && et === 'inscrito' && cfg.inscrito && Date.now() - Date.parse(a.criadoEm || 0) < 15 * 60000) enfileirarWa65(a, 'inscrito');
+    else if (ant !== undefined && ant !== et && cfg[et] && rec) enfileirarWa65(a, et); });
+  WA65.base = mapa; } catch (e) { } }, 4000);
+
+/* ---------- 20. Vagas no NEXUM Vagas (vitrine pública de todas as empresas) ---------- */
+const VT65 = { ass: '' };
+async function sincVitrine65(forcar) { try { if (!S || !S.emp || !S.d || !S.d.vagas || !ehEditor()) return; const on = !!S.emp.vitrine, ab = v => v.status === 'aberta' && (!v.prazo || v.prazo >= iso());
+  const ass = JSON.stringify([on, S.emp.nome, S.emp.logo ? 1 : 0, S.d.vagas.map(v => [v.id, ab(v), v.titulo, v.atualizadoEm || v.criadoEm])]); if (!forcar && ass === VT65.ass) return; VT65.ass = ass;
+  for (const v of S.d.vagas) { const ref = db.collection('vitrine').doc(`${S.eid}_${v.id}`);
+    if (on && ab(v)) await ref.set({ eid: S.eid, vid: v.id, titulo: String(v.titulo || '').slice(0, 120), empresa: String(S.emp.nome || '').slice(0, 120), cidade: String(v.lojaCidade || v.cidade || S.emp.cidade || '').slice(0, 80), loja: String(v.loja || '').slice(0, 80), salario: String(v.salario || '').slice(0, 60), contrato: String(v.contrato || v.tipo || '').slice(0, 40), resumo: String(v.descricao || '').replace(/\s+/g, ' ').slice(0, 280), qtd: +v.qtd || 1, prazo: v.prazo || '', criadoEm: v.criadoEm || agora(), atualizadoEm: agora() }).catch(() => { });
+    else await ref.delete().catch(() => { }); } } catch (e) { } }
+setInterval(() => sincVitrine65(false), 20000);
+
+/* ---------- Configurações: WhatsApp automático e NEXUM Vagas ---------- */
+{ const _vc65 = vConfig; vConfig = function (el, aba) { const r = _vc65.apply(this, arguments); try { const a = aba || S.cfgAba;
+  if (a === 'msg' && !$('#wa65', el)) { const cfg = waAuto65(); el.insertAdjacentHTML('beforeend', `<section class="panel" id="wa65"><h2 style="margin-bottom:4px">WhatsApp automático</h2><p class="hint" style="margin-top:0">Quando o candidato muda de etapa, a mensagem padrão vai para o WhatsApp dele pelo CRM da NEXUM, com o link do portal. Candidatos em triagem às cegas não recebem.</p>
+    ${WA_ET65.map(([k, t]) => `<label class="row" style="gap:8px;margin:6px 0"><input type="checkbox" data-wa="${k}" ${cfg[k] ? 'checked' : ''}> ${t}</label>`).join('')}<div class="fld" style="margin-top:8px"><label for="wa65-i">Mensagem de inscrição recebida</label><textarea class="inp" id="wa65-i">${esc((S.emp.msgs || {}).inscrito || MSGS_PADRAO.inscrito)}</textarea></div><div class="row end"><button class="btn" id="wa65-s">Salvar</button></div></section>`);
+    $('#wa65-s', el).onclick = async () => { const w = {}; $$('[data-wa]', el).forEach(c => w[c.dataset.wa] = c.checked); try { await emp(S.eid).update({ waAuto: w, msgs: { ...(S.emp.msgs || {}), inscrito: $('#wa65-i', el).value.trim() || MSGS_PADRAO.inscrito } }); log('Atualizou o WhatsApp automático'); toast('Salvo. As próximas mudanças de etapa já geram as mensagens.'); } catch (er) { toast(msgErro(er), true); } }; }
+  if (a === 'car' && !$('#vt65', el)) { el.insertAdjacentHTML('beforeend', `<section class="panel" id="vt65"><h2 style="margin-bottom:4px">NEXUM Vagas</h2><p class="hint" style="margin-top:0">Portal com as vagas de todas as empresas que usam o NEXUM Recrutamento: <a href="https://recrutamento.nexumdp.com.br/vagas" target="_blank" rel="noopener">recrutamento.nexumdp.com.br/vagas</a>. O candidato entra com a mesma conta e se candidata pela sua página de carreiras.</p>
+    <label class="row" style="gap:8px"><input type="checkbox" id="vt65-c" ${S.emp.vitrine ? 'checked' : ''}> Mostrar as minhas vagas abertas no NEXUM Vagas</label></section>`);
+    $('#vt65-c', el).onchange = async e => { try { await emp(S.eid).update({ vitrine: e.target.checked }); S.emp.vitrine = e.target.checked; log(`${e.target.checked ? 'Ligou' : 'Desligou'} as vagas no NEXUM Vagas`); await sincVitrine65(true); toast(e.target.checked ? 'Suas vagas abertas já aparecem no NEXUM Vagas.' : 'Suas vagas saíram do NEXUM Vagas.'); } catch (er) { toast(msgErro(er), true); } }; }
+} catch (e) { console.warn(e); } return r; }; }
+
+/* ---------- Pedir vaga vindo do quadro planejado do NEXUM RH (?pedir=cargo&local=loja&qtd=n) ---------- */
+{ const q = new URLSearchParams(location.search); if (q.get('pedir')) { const t = setInterval(() => { try { if (!S || !S.me || !S.emp || typeof formPedido !== 'function') return; clearInterval(t);
+  formPedido(); setTimeout(() => { const s = (id, v) => { const e = document.getElementById(id); if (e && v) e.value = v; }; s('pe-c', q.get('pedir')); s('pe-l', q.get('local')); s('pe-q', q.get('qtd')); s('pe-m', 'Aumento de quadro'); const j = document.getElementById('pe-j'); if (j && !j.value) j.value = `Pedido pelo quadro planejado do NEXUM RH: ${q.get('qtd') || 1} vaga(s) de ${q.get('pedir')} em ${q.get('local') || 'loja'}.`; }, 200);
+  history.replaceState(null, '', location.pathname); } catch (e) { } }, 800); setTimeout(() => clearInterval(t), 60000); } }
+</script>
 </body></html>

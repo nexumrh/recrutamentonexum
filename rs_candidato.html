@@ -1612,4 +1612,55 @@ ${BOX}.nx-lg{max-width:920px}
 
 nxModalKit({ sistema: 'cand', root: '#modal-root', ov: '#modal-root .ov', box: '#modal-root .modal', body: '#modal-root .modal-b', foot: '#modal-root .modal-f', head: '#modal-root .modal-h', x: '[data-close],.x', fechar: () => closeModal(), toastFn: 'toast', abrirFn: 'modal' });
 </script>
+<script>
+/* =====================================================================
+   LOTE 65 (candidato): NEXUM Vagas (vagas de todas as empresas, quando o portal abre sem o link de uma empresa),
+   candidaturas de todas as empresas num lugar e pergunta de digitação cronometrada
+   ===================================================================== */
+/* ---------- digitação cronometrada (1 minuto) ---------- */
+{ const _cp65 = campoPergunta; campoPergunta = function (q, i, val, pref = 'p') {
+  if (!q || q.tipo !== 'digitacao') return _cp65.apply(this, arguments); const n = `${pref}${i}`, ob = q.obrig !== false ? ' <span class="hint">(obrigatória)</span>' : '';
+  return `<fieldset class="perg" data-q="${i}" style="margin:0 0 12px"><legend class="enun" style="padding:0">${i + 1}. Digite o texto abaixo${ob}</legend><p class="hint" style="margin:4px 0 8px">Você tem 1 minuto. O tempo começa na primeira tecla. Não dá para colar.</p>
+    <div style="background:var(--soft,#F3F5FA);border-radius:10px;padding:10px 12px;line-height:1.6;user-select:none;-webkit-user-select:none" data-dgt="${n}">${esc(q.texto)}</div>
+    <textarea class="inp" data-dg="${n}" data-alvo="${esc(q.texto)}" rows="3" style="margin-top:8px" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Comece a digitar aqui"></textarea>
+    <div class="row" style="justify-content:space-between;margin-top:6px"><span class="hint" data-dgr="${n}">⏱ 1:00</span><b data-dgp="${n}">${val ? esc(val) : '0 palavras por minuto'}</b></div><input type="hidden" name="${n}" value="${esc(val || '')}"></fieldset>`; }; }
+function dgCalc65(t, alvo, seg) { const dig = String(t || ''), pal = dig.trim() ? dig.trim().split(/\s+/).length : 0; let ok = 0; for (let k = 0; k < dig.length; k++) if (dig[k] === alvo[k]) ok++;
+  const ppm = seg > 0 ? Math.round(pal / (seg / 60)) : 0, acerto = dig.length ? Math.round(ok / Math.max(dig.length, 1) * 100) : 0; return `${ppm} palavras por minuto · ${acerto}% de acerto · ${Math.round(seg)} s`; }
+document.addEventListener('paste', e => { if (e.target && e.target.matches && e.target.matches('[data-dg]')) { e.preventDefault(); toast('No teste de digitação não dá para colar.', true); } }, true);
+document.addEventListener('input', e => { const ta = e.target; if (!ta || !ta.matches || !ta.matches('[data-dg]')) return; const n = ta.dataset.dg, alvo = ta.dataset.alvo || '', fs = ta.closest('fieldset') || document, h = fs.querySelector(`[name="${n}"]`), r = fs.querySelector(`[data-dgr="${n}"]`), p = fs.querySelector(`[data-dgp="${n}"]`);
+  if (!ta.dataset.t0) { ta.dataset.t0 = Date.now(); const tick = setInterval(() => { const seg = (Date.now() - +ta.dataset.t0) / 1000, rest = Math.max(0, 60 - seg); if (r) r.textContent = `⏱ 0:${String(Math.ceil(rest)).padStart(2, '0')}`;
+      if (rest <= 0 || !document.body.contains(ta)) { clearInterval(tick); ta.disabled = true; const v = dgCalc65(ta.value, alvo, Math.min(60, seg)); if (h) h.value = v; if (p) p.textContent = v; if (r) r.textContent = '⏱ tempo encerrado'; } }, 250); }
+  const seg = Math.max(1, (Date.now() - +ta.dataset.t0) / 1000), v = dgCalc65(ta.value, alvo, Math.min(60, seg)); if (h) h.value = v; if (p) p.textContent = v; if (ta.value.length >= alvo.length) { ta.disabled = true; if (r) r.textContent = '⏱ concluído'; } });
+
+/* ---------- candidaturas de todas as empresas guardadas no perfil (para o NEXUM Vagas) ---------- */
+const CDS65 = { ass: '' };
+{ const _rd65 = render; render = function () { const r = _rd65.apply(this, arguments); try { if (!EID || !P.user || !P.perfil || (typeof ehAnonimo === 'function' && ehAnonimo()) || !(P.apps || []).length) return r;
+  const ant = P.perfil.candidaturas || [], novo = ant.slice(); P.apps.forEach(a => { if (!novo.some(c => c.eid === EID && c.appId === a.id)) novo.push({ eid: EID, appId: a.id, vagaId: a.vagaId || '', vagaTitulo: String(a.vagaTitulo || '').slice(0, 120), empresa: String(P.emp.nome || '').slice(0, 120), em: a.criadoEm || agora() }); });
+  const ass = JSON.stringify(novo); if (novo.length !== ant.length && ass !== CDS65.ass) { CDS65.ass = ass; const l = novo.slice(-60); P.perfil.candidaturas = l; db.doc(`candidatos/${P.user.uid}`).update({ candidaturas: l }).catch(() => { }); } } catch (e) { } return r; }; }
+
+/* ---------- NEXUM Vagas ---------- */
+const NV65 = { vagas: null, q: '', cid: '', apps: null, uid: null };
+async function nvCarregar65() { try { const s = await db.collection('vitrine').limit(500).get(); NV65.vagas = s.docs.map(d => ({ id: d.id, ...d.data() })).filter(v => !v.prazo || v.prazo >= iso()).sort((a, b) => String(b.criadoEm).localeCompare(String(a.criadoEm))); } catch (e) { NV65.vagas = []; NV65.erro = msgErro(e); } nvRender65(); }
+async function nvMinhas65() { if (!P.user) { NV65.apps = null; return nvRender65(); } try { const p = (await db.doc(`candidatos/${P.user.uid}`).get()).data() || {}; P.perfil = p; const l = (p.candidaturas || []).slice(-30).reverse();
+  NV65.apps = await Promise.all(l.map(async c => { try { const s = await db.doc(`empresas/${c.eid}/apps/${c.appId}`).get(); return s.exists ? { ...c, a: s.data() } : null; } catch (e) { return { ...c, a: null }; } })); NV65.apps = NV65.apps.filter(Boolean); } catch (e) { NV65.apps = []; } nvRender65(); }
+const ETAPA_NV65 = { inscrito: ['Inscrição recebida', 'mut'], triagem: ['Em triagem', 'mut'], teste: ['Teste para fazer', 'warn'], entrevista: ['Entrevista', 'warn'], aprovado: ['Aprovado(a) 🎉', 'ok'], reprovado: ['Não seguiu desta vez', 'mut'], desistiu: ['Você desistiu', 'mut'] };
+function nvRender65() {
+  const el = $('#view'); if (!el) return; document.title = 'NEXUM Vagas'; const nm = $('#emp-n'); if (nm) { nm.textContent = ''; const lg = nm.previousElementSibling; if (lg && typeof logoNexum === 'function' && !nm.dataset.nv) { nm.dataset.nv = 1; lg.outerHTML = logoNexum({ claro: true, sub: '', tam: .62 }); } const rh = document.querySelector('.topo .lg-rh'); if (rh) rh.textContent = 'VAGAS'; }
+  const menu = $('#menu'); if (menu) menu.innerHTML = P.user ? `<button class="on">Vagas</button><button id="nv-sair">Sair</button>` : '<button class="on">Vagas</button><button id="nv-ent">Entrar</button>';
+  const l = (NV65.vagas || []).filter(v => { const q = NV65.q.toLowerCase(), c = NV65.cid.toLowerCase(); return (!q || `${v.titulo} ${v.empresa} ${v.resumo}`.toLowerCase().includes(q)) && (!c || `${v.cidade} ${v.loja}`.toLowerCase().includes(c)); }), cids = [...new Set((NV65.vagas || []).map(v => String(v.cidade || '').split('/')[0].trim()).filter(Boolean))].sort();
+  const ee = (NV65.vagas || []).length ? new Set(NV65.vagas.map(v => v.eid)).size : 0;
+  el.innerHTML = `<section class="hero"><h1>NEXUM Vagas</h1><p class="hero-n">${NV65.vagas == null ? 'Carregando as vagas…' : `${(NV65.vagas || []).length} vaga(s) aberta(s) em ${ee} empresa(s)`}</p><p style="margin:6px 0 0">Uma conta e um currículo para se candidatar a todas as empresas.</p></section>
+    <section class="panel"><div class="row" style="gap:8px;flex-wrap:wrap"><input class="inp" id="nv-q" placeholder="🔎 Cargo ou empresa" value="${esc(NV65.q)}" style="flex:2;min-width:180px"><select class="inp" id="nv-c" style="flex:1;min-width:150px"><option value="">Todas as cidades</option>${cids.map(c => `<option${c === NV65.cid ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></div></section>
+    ${P.user && NV65.apps && NV65.apps.length ? `<section class="panel"><h2 style="margin-bottom:8px">Minhas candidaturas</h2>${NV65.apps.map(c => { const et = c.a ? (c.a.desistiu && !['aprovado', 'reprovado'].includes(c.a.etapa) ? 'desistiu' : c.a.etapa) : ''; const [t, k] = ETAPA_NV65[et] || ['—', 'mut']; return `<a class="row" href="rs_candidato.html?e=${encodeURIComponent(c.eid)}" style="gap:8px;padding:10px 0;border-bottom:1px solid var(--line);text-decoration:none;color:inherit"><div style="flex:1"><b>${esc(c.vagaTitulo || 'Vaga')}</b><div class="hint">${esc(c.empresa || '')}</div></div><span class="pill ${k}">${esc(t)}</span></a>`; }).join('')}</section>` : ''}
+    ${NV65.erro ? `<div class="panel empty"><b>Não foi possível carregar as vagas</b>${esc(NV65.erro)}</div>` : l.length ? `<div style="display:grid;gap:10px">${l.map(v => `<a class="panel" href="rs_candidato.html?e=${encodeURIComponent(v.eid)}&v=${encodeURIComponent(v.vid)}&origem=${encodeURIComponent('NEXUM Vagas')}" style="display:block;margin:0;text-decoration:none;color:inherit"><div class="row" style="gap:8px;align-items:flex-start"><div style="flex:1"><b style="font-size:16px">${esc(v.titulo)}</b><div class="hint">${esc(v.empresa)}${v.cidade || v.loja ? ' · ' + esc([v.loja, v.cidade].filter(Boolean).join(' · ')) : ''}</div></div>${Date.now() - Date.parse(v.criadoEm || 0) < 7 * 864e5 ? '<span class="pill ok">nova</span>' : ''}</div>${v.resumo ? `<p style="margin:8px 0 0">${esc(v.resumo)}${v.resumo.length >= 280 ? '…' : ''}</p>` : ''}<div class="hint" style="margin-top:6px">${[v.salario, v.contrato, v.qtd > 1 ? v.qtd + ' vagas' : ''].filter(Boolean).map(esc).join(' · ')}</div></a>`).join('')}</div>`
+      : NV65.vagas == null ? '' : '<div class="panel empty"><b>Nenhuma vaga com esses filtros</b>Tente outra cidade ou outro cargo.</div>'}`;
+  const q = $('#nv-q', el); q.oninput = () => { NV65.q = q.value; clearTimeout(NV65.t); NV65.t = setTimeout(() => { nvRender65(); const x = $('#nv-q'); if (x) { x.focus(); x.setSelectionRange(x.value.length, x.value.length); } }, 250); };
+  $('#nv-c', el).onchange = e => { NV65.cid = e.target.value; nvRender65(); };
+  const en = $('#nv-ent'); if (en) en.onclick = () => telaAuth(() => nvMinhas65(), 'in'); const sa = $('#nv-sair'); if (sa) sa.onclick = () => auth.signOut();
+}
+if (!EID && typeof db !== 'undefined' && db && typeof auth !== 'undefined' && auth) {
+  nvCarregar65();
+  auth.onAuthStateChanged(async u => { P.user = u || null; if (u && !u.isAnonymous) { try { const r = db.doc(`candidatos/${u.uid}`), s = await r.get(); if (!s.exists) await r.set({ nome: P.novoNome || '', email: u.email || '', telefone: '', cidade: '', resumo: '', experiencias: [], formacao: [], habilidades: [], link: '', lgpd: { em: agora(), empresa: 'NEXUM Vagas' }, criadoEm: agora() }); } catch (e) { } nvMinhas65(); } else { NV65.apps = null; nvRender65(); } });
+}
+</script>
 </body></html>
