@@ -1736,8 +1736,10 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 async function novidadesRS() {
   try { const r = await fetch('https://firestore.googleapis.com/v1/projects/nexum-30044/databases/(default)/documents/novidades?pageSize=50&key=' + SUP_FB_CFG.apiKey); if (!r.ok) return;
     const v = f => !f ? null : 'stringValue' in f ? f.stringValue : 'booleanValue' in f ? f.booleanValue : 'arrayValue' in f ? (f.arrayValue.values || []).map(v) : null;
-    const l = ((await r.json()).documents || []).map(d => { const f = d.fields || {}; return { id: d.name.split('/').pop(), titulo: v(f.titulo) || '', texto: v(f.texto) || '', em: v(f.em) || '', sistemas: v(f.sistemas) || [], publicado: v(f.publicado) }; })
-      .filter(n => n.publicado !== false && n.sistemas.includes('recrutamento')).sort((a, b) => b.em.localeCompare(a.em));
+    let l = ((await r.json()).documents || []).map(d => { const f = d.fields || {}; return { id: d.name.split('/').pop(), titulo: v(f.titulo) || '', texto: v(f.texto) || '', em: v(f.em) || '', sistemas: v(f.sistemas) || [], publicado: v(f.publicado) }; })
+      .filter(n => n.publicado !== false && n.sistemas.includes('recrutamento'));
+    try { const j = await fetch('https://rh.nexumdp.com.br/novidades.json?v=' + Date.now(), { cache: 'no-store' }).then(x => x.ok ? x.json() : { itens: [] }); l.push(...(j.itens || []).filter(n => (n.sistemas || []).includes('recrutamento'))); } catch (e) { }
+    l.sort((a, b) => String(b.em).localeCompare(String(a.em)));
     const k = 'rs:novid:' + S.user.uid, vistos = JSON.parse(localStorage.getItem(k) || 'null'); localStorage.setItem(k, JSON.stringify(l.map(n => n.id))); if (!vistos) return;
     const novos = l.filter(n => !vistos.includes(n.id)); if (!novos.length) return;
     setTimeout(() => { if ($('#modal-root') && $('#modal-root').innerHTML.trim()) return; modal(novos.length > 1 ? 'Novidades no Recrutamento' : 'Novidade no Recrutamento', novos.slice(0, 5).map(n => `<article style="padding:10px 0;border-bottom:1px solid var(--line)"><b>${esc(n.titulo)}</b><p style="margin:6px 0 0;line-height:1.55;white-space:pre-wrap">${esc(n.texto)}</p></article>`).join(''), { foot: '<button class="btn" data-close>Entendi</button>' }); }, 2500);
