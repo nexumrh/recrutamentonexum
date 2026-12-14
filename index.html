@@ -1977,7 +1977,7 @@ const SUP_FB_CFG = { apiKey: 'AIzaSyDdcLJdO2qnmiGsR1EsKFu-uJfs4FRNvA4', authDoma
 /* IA da plataforma: pelo servidor NEXUM (as chaves não ficam no código do site). */
 const SUP_IA = { servidor: true, modeloClaude: 'claude-sonnet-5-5', modeloGroq: 'openai/gpt-oss-120b' };
 /* As chaves da IA ficam no servidor NEXUM (Cloudflare), nunca nesta página. O pedido vai com o login anônimo do suporte (Firebase nexum-30044). */
-const NEXUM_IA_URL = 'https://nexum-rh.nexumrh1.workers.dev';
+const NEXUM_IA_URL = 'https://nexumrh.wevellenerrera21.workers.dev';
 async function iaToken() { try { SUP.app = SUP.app || firebase.apps.find(a => a.name === 'nexum-suporte') || firebase.initializeApp(SUP_FB_CFG, 'nexum-suporte'); const au = SUP.app.auth(); if (!au.currentUser) await au.signInAnonymously(); return await au.currentUser.getIdToken(); } catch (e) { return ''; } }
 async function iaFetch(rota, o) { o = o || {}; const h = Object.assign({}, o.headers || {}); delete h.Authorization; const t = await iaToken(); if (t) h.Authorization = 'Bearer ' + t; return fetch(NEXUM_IA_URL + rota, Object.assign({}, o, { headers: h })); }
 const SUP_ST = { bot: 'Com o assistente', analise: 'Em análise', concluido: 'Concluído', cancelado: 'Cancelado' };
