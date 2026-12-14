@@ -1231,20 +1231,19 @@ async function groq(messages, model = 'openai/gpt-oss-120b') {
   /* tenta a chave da empresa e a da plataforma, e vários modelos: o Groq desativa modelos antigos (erro 404) */
   const temImg = messages.some(m => Array.isArray(m.content) && m.content.some(c => c.type === 'image_url')), json = !/scout|maverick/.test(model);
   const modelos = [...new Set(temImg ? [model, 'meta-llama/llama-4-scout-17b-16e-instruct', 'meta-llama/llama-4-maverick-17b-128e-instruct'] : [model, 'openai/gpt-oss-120b', 'llama-3.3-70b-versatile', 'openai/gpt-oss-20b'])];
-  const chaves = [...new Set([iaKey(), typeof SUP_IA !== 'undefined' ? SUP_IA.groq : ''].filter(Boolean))]; let ult = 0;
+  const chaves = [...new Set([iaKey(), 'SERVIDOR'].filter(Boolean))]; let ult = 0;
   for (const k of chaves) for (const md of modelos) {
     for (const comJson of json ? [true, false] : [false]) {
-      try { const r = await fetch('https://api.groq.com/openai/v1/chat/completions', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + k }, body: JSON.stringify({ model: md, temperature: 0.2, max_tokens: 1600, messages, ...(comJson ? { response_format: { type: 'json_object' } } : {}) }) });
+      try { const corpo = JSON.stringify({ model: md, temperature: 0.2, max_tokens: 1600, messages, ...(comJson ? { response_format: { type: 'json_object' } } : {}) }); const r = k === 'SERVIDOR' ? await iaFetch('/ia/groq', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: corpo }) : await fetch('https://api.groq.com/openai/v1/chat/completions', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + k }, body: corpo });
         if (r.ok) { const t = ((await r.json()).choices[0].message.content || '').trim(); if (t) return t; }
         ult = r.status; if (r.status === 401 || r.status === 403) break; if (r.status !== 400) break; } catch (e) { ult = -1; break; }
     }
     if (ult === 401 || ult === 403) break;
   }
-  if (!temImg && typeof SUP_IA !== 'undefined' && SUP_IA.claude) { try { const sis = messages.filter(m => m.role === 'system').map(m => m.content).join('\n'), ms = messages.filter(m => m.role !== 'system').map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content) }));
-      const h = { 'content-type': 'application/json', 'x-api-key': SUP_IA.claude, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }; if (SUP_IA.workspace) h['anthropic-workspace-id'] = SUP_IA.workspace;
-      const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: h, body: JSON.stringify({ model: SUP_IA.modeloClaude || 'claude-sonnet-5-5', max_tokens: 1600, system: sis, messages: ms }) });
+  if (!temImg && typeof SUP_IA !== 'undefined' && SUP_IA.servidor) { try { const sis = messages.filter(m => m.role === 'system').map(m => m.content).join('\n'), ms = messages.filter(m => m.role !== 'system').map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content) }));
+      const r = await iaFetch('/ia/claude', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model: SUP_IA.modeloClaude || 'claude-sonnet-5-5', max_tokens: 1600, system: sis, messages: ms }) });
       if (r.ok) { const t = ((await r.json()).content || []).filter(b => b.type === 'text').map(b => b.text).join('\n').trim(); if (t) return t; } } catch (e) { } }
-  throw new Error(ult === 401 || ult === 403 ? 'A chave da IA foi recusada. Crie uma chave nova em console.groq.com/keys e cole em Configurações > Inteligência artificial.' : ult === -1 ? 'Sem conexão com a IA. Verifique a internet.' : `A IA não respondeu (erro ${ult}). Tente de novo em instantes ou troque a chave em Configurações > Inteligência artificial.`);
+  throw new Error((ult === 401 || ult === 403) && iaKey() ? 'A chave da IA foi recusada. Crie uma chave nova em console.groq.com/keys e cole em Configurações > Inteligência artificial.' : ult === -1 ? 'Sem conexão com a IA. Verifique a internet.' : `A IA não respondeu (erro ${ult}). Tente de novo em instantes ou troque a chave em Configurações > Inteligência artificial.`);
 }
 let _pdfjs = null;
 async function textoPdf(dataUrl) {
@@ -1253,7 +1252,7 @@ async function textoPdf(dataUrl) {
   const d = await _pdfjs.getDocument({ data: u }).promise; let t = ''; for (let p = 1; p <= Math.min(d.numPages, 4); p++) t += (await (await d.getPage(p)).getTextContent()).items.map(x => x.str).join(' ') + '\n'; return t;
 }
 async function analisarIA(a) {
-  if (!iaKey() && !(typeof SUP_IA !== 'undefined' && (SUP_IA.groq || SUP_IA.claude))) throw new Error('Configure a chave da IA em Configurações > Inteligência artificial.');
+  if (!iaKey() && !(typeof SUP_IA !== 'undefined' && (SUP_IA.servidor))) throw new Error('Configure a chave da IA em Configurações > Inteligência artificial.');
   const v = vagaDe(a.vagaId), p = a.perfil, q = a.triagem && questDe(a.triagem.questId); let cv = '', img = null;
   if (p.curriculo && p.curriculo.data) { if (/pdf/.test(p.curriculo.tipo || '')) { try { cv = await textoPdf(p.curriculo.data); } catch (e) { cv = ''; } } else if (/^image\//.test(p.curriculo.tipo || '')) img = p.curriculo.data; }
   const escr = [...(a.triagem ? a.triagem.perguntas.filter(x => ['curta', 'longa'].includes(x.tipo) && (a.triagem.respostas || {})[x.id]).map(x => ({ k: 'tri:' + x.id, p: x.texto, r: a.triagem.respostas[x.id] })) : []),
@@ -1973,8 +1972,12 @@ function buscaIABanco(el) {
    para aparecerem no Painel do Dono marcados como "Recrutamento".
    ===================================================================== */
 const SUP_FB_CFG = { apiKey: 'AIzaSyDdcLJdO2qnmiGsR1EsKFu-uJfs4FRNvA4', authDomain: 'nexum-30044.firebaseapp.com', projectId: 'nexum-30044', storageBucket: 'nexum-30044.firebasestorage.app', messagingSenderId: '988792881104', appId: '1:988792881104:web:c0517c2b62b6e9f14603d5' };
-/* Chaves de IA embutidas por decisão do dono da plataforma (ficam visíveis no código do site). */
-const SUP_IA = { groq: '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', claude: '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', workspace: 'wrkspc_01YArvhE44tmUyNbKgyKBTn7', modeloClaude: 'claude-sonnet-5-5', modeloGroq: 'openai/gpt-oss-120b' };
+/* IA da plataforma: pelo servidor NEXUM (as chaves não ficam no código do site). */
+const SUP_IA = { servidor: true, modeloClaude: 'claude-sonnet-5-5', modeloGroq: 'openai/gpt-oss-120b' };
+/* As chaves da IA ficam no servidor NEXUM (Cloudflare), nunca nesta página. O pedido vai com o login anônimo do suporte (Firebase nexum-30044). */
+const NEXUM_IA_URL = 'https://nexum-rh.nexumrh1.workers.dev';
+async function iaToken() { try { SUP.app = SUP.app || firebase.apps.find(a => a.name === 'nexum-suporte') || firebase.initializeApp(SUP_FB_CFG, 'nexum-suporte'); const au = SUP.app.auth(); if (!au.currentUser) await au.signInAnonymously(); return await au.currentUser.getIdToken(); } catch (e) { return ''; } }
+async function iaFetch(rota, o) { o = o || {}; const h = Object.assign({}, o.headers || {}); delete h.Authorization; const t = await iaToken(); if (t) h.Authorization = 'Bearer ' + t; return fetch(NEXUM_IA_URL + rota, Object.assign({}, o, { headers: h })); }
 const SUP_ST = { bot: 'Com o assistente', analise: 'Em análise', concluido: 'Concluído', cancelado: 'Cancelado' };
 const SUP = { aberto: false, doc: null, lista: [], unsub: null, unsubL: null, dig: false, tela: 'chat', app: null, db: null, uid: '' };
 const supN = (t = 20) => `<svg width="${t}" height="${Math.round(t * .9)}" viewBox="20 20 580 520" aria-hidden="true"><path d="M30 528V196c0-30 18-48 46-50L226 260v136z" fill="#1557E0"/><path d="M404 124 578 30v330H404z" fill="#0E43BF"/><path d="M36 168c8-32 42-56 78-82 26-19 50-44 74-54 22-9 44-4 60 12l316 290c16 15 16 32 2 46l-96 90c-16 15-38 15-54 0L104 166c-18-16-48-20-68 2z" fill="#2F8CFF"/></svg>`;
@@ -1988,10 +1991,10 @@ async function supConectar() {
   catch (e) { const c = e && e.code, m = c === 'auth/operation-not-allowed' ? 'o provedor Anônimo está desativado. No Firebase nexum-30044: Authentication > Método de login > Anônimo > Ativar.' : c === 'auth/admin-restricted-operation' ? 'a criação de contas está bloqueada. No Firebase nexum-30044: Authentication > Configurações > Ações do usuário > marque "Ativar criação (inscrição)".' : c === 'auth/unauthorized-domain' ? 'este endereço não está autorizado. No Firebase nexum-30044: Authentication > Configurações > Domínios autorizados > adicione ' + location.hostname + '.' : msgErro(e); console.warn('[Suporte NEXUM] falha ao conectar:', c, e && e.message); toast('Não foi possível conectar ao suporte (' + (c || 'erro') + '): ' + m, true); return false; }
 }
 async function supIA(msgs, sistema, soClaude) {
-  if (!soClaude) { try { const r = await fetch('https://api.groq.com/openai/v1/chat/completions', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + SUP_IA.groq }, body: JSON.stringify({ model: SUP_IA.modeloGroq, temperature: .3, max_tokens: 1500, messages: [{ role: 'system', content: sistema }, ...msgs] }) });
+  if (!soClaude) { try { const r = await iaFetch('/ia/groq', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model: SUP_IA.modeloGroq, temperature: .3, max_tokens: 1500, messages: [{ role: 'system', content: sistema }, ...msgs] }) });
     if (r.ok) { const j = await r.json(); const t = j.choices && j.choices[0] && j.choices[0].message.content; if (t) return t; } } catch (e) { } }
   const ms = msgs.map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content) })); while (ms.length && ms[0].role !== 'user') ms.shift();
-  const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': SUP_IA.claude, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true', 'anthropic-workspace-id': SUP_IA.workspace }, body: JSON.stringify({ model: SUP_IA.modeloClaude, max_tokens: 1800, system: sistema, messages: ms }) });
+  const r = await iaFetch('/ia/claude', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model: SUP_IA.modeloClaude, max_tokens: 1800, system: sistema, messages: ms }) });
   if (!r.ok) throw new Error('IA ' + r.status); const j = await r.json(); return (j.content || []).filter(b => b.type === 'text').map(b => b.text).join('\n');
 }
 function supSistema() {
@@ -2365,10 +2368,10 @@ if (typeof vCands === 'function') { const _vcR = vCands; vCands = function (el) 
 
 /* ---------- Triagem por áudio: transcrição e nota da IA ---------- */
 async function transcrever(blob, nome) {
-  const ks = [...new Set([iaKey(), typeof SUP_IA !== 'undefined' ? SUP_IA.groq : ''].filter(Boolean))]; if (!ks.length) throw new Error('Configure a chave da IA em Configurações > Inteligência artificial.');
+  const ks = [...new Set([iaKey(), 'SERVIDOR'].filter(Boolean))]; if (!ks.length) throw new Error('Configure a chave da IA em Configurações > Inteligência artificial.');
   for (const k of ks) for (const md of ['whisper-large-v3-turbo', 'whisper-large-v3']) {
     const fd = new FormData(); fd.append('file', blob, nome); fd.append('model', md); fd.append('language', 'pt'); fd.append('response_format', 'json');
-    try { const r = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', { method: 'POST', headers: { Authorization: 'Bearer ' + k }, body: fd }); if (r.ok) return String((await r.json()).text || '').trim(); if (r.status === 401) break; } catch (e) { }
+    try { const r = k === 'SERVIDOR' ? await iaFetch('/ia/transcrever', { method: 'POST', body: fd }) : await fetch('https://api.groq.com/openai/v1/audio/transcriptions', { method: 'POST', headers: { Authorization: 'Bearer ' + k }, body: fd }); if (r.ok) return String((await r.json()).text || '').trim(); if (r.status === 401) break; } catch (e) { }
   }
   throw new Error('Não foi possível transcrever o áudio agora. Tente de novo em instantes.');
 }
@@ -2526,7 +2529,7 @@ if (typeof vVagasLista === 'function') { const _vvlD = vVagasLista; vVagasLista 
 
 /* ---------- 4. Simulação de atendimento com IA ---------- */
 function criarSimulacao() {
-  if (!iaKey() && !(typeof SUP_IA !== 'undefined' && SUP_IA.groq)) return toast('Configure a IA em Configurações para criar a simulação.', true);
+  if (!iaKey() && !(typeof SUP_IA !== 'undefined' && SUP_IA.servidor)) return toast('Configure a IA em Configurações para criar a simulação.', true);
   const vs = S.d.vagas.filter(v => v.status === 'aberta');
   modal('Simulação de atendimento com IA', `<p class="hint" style="margin-top:0">A IA cria um cliente com objeções reais. O candidato responde cada fala pelo celular, como se estivesse na loja, e a IA dá a nota de cada resposta.</p>
     <div class="grid"><div class="fld"><label for="sm-v">Para qual vaga</label><select class="inp" id="sm-v">${opts([['', 'Vendas em geral'], ...vs.map(v => [v.id, v.titulo])], vs[0] ? vs[0].id : '')}</select></div>
