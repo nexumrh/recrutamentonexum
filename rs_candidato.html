@@ -758,11 +758,54 @@ function respostaDuvida(txt) {
 }
 function botaoDuvidas() {
   if ($('#bt-duv')) return; document.body.insertAdjacentHTML('beforeend', '<button id="bt-duv" class="btn" aria-label="Dúvidas? Fale com a OLY, a assistente virtual" style="position:fixed;right:16px;bottom:16px;z-index:40;border-radius:999px;box-shadow:0 8px 24px rgba(20,32,61,.25)"><span class="oly" aria-hidden="true">OLY</span>Dúvidas?</button>');
-  $('#bt-duv').onclick = () => { const hist = []; modal('OLY, assistente virtual', `<div class="msgs" id="du-m"><div class="msg">Olá! Eu sou a OLY, a assistente virtual do Recrutamento. Pergunte sobre resultado, entrevista, Google Meet, endereço, testes, senha, documentos ou seus dados.</div></div><div class="row" style="margin-top:10px;flex-wrap:nowrap"><input class="inp" id="du-t" placeholder="Escreva sua dúvida" maxlength="300"><button class="btn" id="du-ok">Enviar</button></div>
-    <div class="row" style="margin-top:8px;gap:6px">${['Quando sai o resultado?', 'Como entro na entrevista?', 'Onde é a entrevista presencial?', 'Esqueci a senha'].map(q => `<button class="btn ghost sm" data-dq="${q}">${q}</button>`).join('')}</div>`, { size: 'sm', onMount: m => {
-      const env = q => { if (!q) return; const r = respostaDuvida(q) || (P.user && P.apps.length ? 'Não sei responder isso. Abra "Minhas candidaturas" e mande uma mensagem ao RH pela sua candidatura.' : 'Não sei responder isso. Se já se candidatou, mande uma mensagem ao RH pela sua candidatura.');
-        $('#du-m', m).insertAdjacentHTML('beforeend', `<div class="msg eu">${esc(q)}</div><div class="msg">${esc(r)}</div>`); const b = $('#du-m', m); b.scrollTop = b.scrollHeight; $('#du-t', m).value = ''; };
-      $('#du-ok', m).onclick = () => env($('#du-t', m).value.trim()); $('#du-t', m).onkeydown = e => { if (e.key === 'Enter') env(e.target.value.trim()); }; $$('[data-dq]', m).forEach(b => b.onclick = () => env(b.dataset.dq)); } }); };
+  $('#bt-duv').onclick = () => olyChat2();
+}
+/* OLY do candidato: menu de assuntos e Ajudou / Não ajudou depois de cada resposta */
+const OLY_I2 = { up: '<path d="M7 10v11"/><path d="M15 5.9 14 10h5.8a2 2 0 0 1 2 2.3l-1.4 7A2 2 0 0 1 18.4 21H7V10l4.3-7.6A1.9 1.9 0 0 1 15 5.9z"/>', down: '<path d="M17 14V3"/><path d="M9 18.1 10 14H4.2a2 2 0 0 1-2-2.3l1.4-7A2 2 0 0 1 5.6 3H17v11l-4.3 7.6A1.9 1.9 0 0 1 9 18.1z"/>', star: '<path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/>', chat: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>', menu: '<path d="M4 6h16M4 12h16M4 18h16"/>', rh: '<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="2" y="14" width="4" height="6" rx="1"/><rect x="18" y="14" width="4" height="6" rx="1"/>',
+  etapas: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>', ent: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>', testes: '<path d="M9 3h6v4H9z"/><path d="M7 5H5v16h14V5h-2"/><path d="M9 13l2 2 4-4"/>', conta: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>', docs: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M8 13h8M8 17h5"/>', dados: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>' };
+const olyIc2 = (k, n = 16) => `<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${OLY_I2[k] || ''}</svg>`;
+const OLY_ASS2 = {
+  etapas: { t: 'Resultado e etapas', q: ['Quando sai o resultado?', 'Como acompanho o andamento?', 'Como desisto de uma vaga?'] },
+  ent: { t: 'Entrevista', q: ['Como entro na entrevista?', 'Onde é a entrevista presencial?', 'Como entro no Google Meet?', 'Qual o telefone de contato da entrevista?'] },
+  testes: { t: 'Testes', q: ['Onde faço os testes?', 'O teste tem tempo limite?'] },
+  conta: { t: 'Conta e senha', q: ['Esqueci a senha', 'Como faço login na minha conta?'] },
+  docs: { t: 'Currículo e documentos', q: ['Onde coloco meu currículo?', 'Quais documentos vou precisar?', 'Qual o salário e o horário da vaga?'] },
+  dados: { t: 'Meus dados', q: ['Como apago meus dados?', 'A vaga é para outra empresa?'] }
+};
+const OLY_MOT2 = { entendi: 'Não entendi a resposta', duvida: 'Não era a minha dúvida', incompleta: 'A resposta ficou incompleta', errada: 'A resposta estava errada' };
+function olyCss2() { if (document.getElementById('du2-css')) return; const s = document.createElement('style'); s.id = 'du2-css';
+  s.textContent = '.du2-o{display:flex;flex-direction:column;gap:6px;margin-top:10px}.du2-g{display:grid;grid-template-columns:1fr 1fr;gap:6px}.du2-g button,.du2-o .du2-b{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:9px 10px;font:inherit;font-size:13.5px;color:var(--ink,#14203D);cursor:pointer;text-align:left;line-height:1.25}.du2-g button:hover,.du2-o .du2-b:hover,.du2-g button:focus-visible,.du2-o .du2-b:focus-visible{border-color:var(--pri);background:var(--pri-s)}.du2-g svg,.du2-o .du2-b svg{flex:none;color:var(--pri)}.du2-g .du2-at{grid-column:1/-1;justify-content:center;font-weight:600}.du2-o .du2-mn{justify-content:center;color:var(--pri)}.du2-p{margin:0;text-align:center;color:var(--mut);font-size:13px}.du2-fb{background:var(--pri-s);border:1px solid #C9D4FF;border-radius:10px;padding:10px;text-align:center}.du2-fb>b{display:block;font-size:13.5px;margin-bottom:8px}.du2-r{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}.du2-r button{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:1 1 auto;background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 12px;font:inherit;font-size:13.5px;cursor:pointer}.du2-r button:hover{border-color:var(--pri)}.du2-n button{flex:0 0 auto;min-width:44px;padding:8px}.du2-n svg{color:#D99A00}.du2-c{flex-direction:column}.du2-c button{width:100%}.du2-pula{background:none;border:0;color:var(--mut);text-decoration:underline;margin-top:6px;padding:2px;cursor:pointer;font:inherit;font-size:12.5px}.du2-l{display:flex;align-items:center;justify-content:center;gap:6px;font-size:12px;color:var(--mut)}.du2-l svg{color:var(--pri);flex:none}';
+  document.head.appendChild(s); }
+function olyChat2() {
+  olyCss2(); const st = { etapa: '', menu: true, tema: '' };
+  modal('OLY, assistente virtual', `<div class="msgs" id="du-m"><div class="msg">Olá! Eu sou a OLY, a assistente virtual do Recrutamento. Escreva a sua dúvida ou escolha um assunto abaixo.</div></div><div class="du2-o" id="du-o"></div><div class="row" style="margin-top:10px;flex-wrap:nowrap"><input class="inp" id="du-t" placeholder="Escreva sua dúvida" maxlength="300" aria-label="Sua dúvida"><button class="btn" id="du-ok">Enviar</button></div>`, { size: 'sm', onMount: m => {
+    const box = $('#du-m', m), ops = $('#du-o', m), rola = () => { box.scrollTop = box.scrollHeight; };
+    const fala = (t, eu) => { box.insertAdjacentHTML('beforeend', `<div class="msg${eu ? ' eu' : ''}">${esc(t)}</div>`); rola(); };
+    const linha = (ic, t) => { box.insertAdjacentHTML('beforeend', `<div class="du2-l">${olyIc2(ic, 14)}${esc(t)}</div>`); rola(); };
+    const grade = () => `<div class="du2-g">${Object.entries(OLY_ASS2).map(([k, a]) => `<button type="button" data-du="tema:${k}">${olyIc2(k)}<span>${a.t}</span></button>`).join('')}<button type="button" class="du2-at" data-du="rh:">${olyIc2('rh')}<span>Falar com o RH</span></button></div>`;
+    const fb = () => st.etapa === 'pergunta' ? `<div class="du2-fb" role="group" aria-label="Avaliar a resposta"><b>Essa resposta ajudou?</b><div class="du2-r"><button type="button" data-du="fb:sim">${olyIc2('up')}Ajudou</button><button type="button" data-du="fb:nao">${olyIc2('down')}Não ajudou</button></div></div>`
+      : st.etapa === 'nota' ? `<div class="du2-fb" role="group" aria-label="Nota para a OLY"><b>Que bom! De 1 a 5, que nota você dá para a OLY?</b><div class="du2-r du2-n">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-du="fbn:${n}" aria-label="Nota ${n} de 5">${olyIc2('star')}${n}</button>`).join('')}</div><button type="button" class="du2-pula" data-du="fbn:0">Agora não</button></div>`
+      : st.etapa === 'motivo' ? `<div class="du2-fb" role="group" aria-label="O que faltou"><b>O que faltou na resposta?</b><div class="du2-r du2-c">${Object.entries(OLY_MOT2).map(([k, t]) => `<button type="button" data-du="fbm:${k}">${t}</button>`).join('')}</div></div>` : '';
+    const desenha = () => { const a = OLY_ASS2[st.tema];
+      ops.innerHTML = fb() + (st.menu ? `<p class="du2-p">Escolha um assunto:</p>${grade()}${box.children.length > 1 ? '<button type="button" class="du2-b du2-mn" data-du="menu:fechar">Fechar o menu</button>' : ''}`
+        : (a ? a.q.map((q, i) => `<button type="button" class="du2-b" data-du="perg:${st.tema}.${i}">${esc(q)}</button>`).join('') : '') + `<button type="button" class="du2-b du2-mn" data-du="menu:abrir">${olyIc2('menu')}${a ? 'Ver outros assuntos' : 'Ver menu de assuntos'}</button>`); };
+    const env = q => { q = String(q || '').trim(); if (!q) return; $('#du-t', m).value = ''; fala(q, true); const r = respostaDuvida(q);
+      if (r) { fala(r); st.etapa = 'pergunta'; st.menu = false; }
+      else { fala(P.user && P.apps.length ? 'Não sei responder isso. Escolha um assunto abaixo ou abra "Minhas candidaturas" e mande uma mensagem ao RH pela sua candidatura.' : 'Não sei responder isso. Escolha um assunto abaixo ou, se já se candidatou, mande uma mensagem ao RH pela sua candidatura.'); st.etapa = ''; st.menu = true; }
+      desenha(); };
+    const acao = c => { const i = c.indexOf(':'), t = c.slice(0, i), k = c.slice(i + 1);
+      if (t === 'fb' && st.etapa === 'pergunta') { if (k === 'sim') { linha('up', 'Você marcou que a resposta ajudou'); st.etapa = 'nota'; } else { linha('down', 'Você marcou que a resposta não ajudou'); fala('Poxa, desculpe! Abri o menu de assuntos de novo: escolha um assunto para eu tentar outra vez, ou toque em Falar com o RH.'); st.etapa = 'motivo'; st.menu = true; } }
+      else if (t === 'fbn' && st.etapa === 'nota') { const n = Math.round(+k); if (!(n >= 0 && n <= 5)) return; if (n) linha('star', `Sua nota para a OLY: ${n} de 5`); fala(n ? 'Obrigada pela nota! Se tiver outra dúvida, é só escrever ou escolher um assunto.' : 'Tudo bem! Se tiver outra dúvida, é só escrever ou escolher um assunto.'); st.etapa = ''; }
+      else if (t === 'fbm' && st.etapa === 'motivo' && OLY_MOT2[k]) { linha('chat', `O que faltou: ${OLY_MOT2[k]}`); st.etapa = ''; }
+      else if (t === 'menu') st.menu = k === 'abrir';
+      else if (t === 'tema' && OLY_ASS2[k]) { st.tema = k; st.menu = false; st.etapa = ''; fala(`Certo, vamos falar de ${OLY_ASS2[k].t.toLowerCase()}. Escolha uma pergunta abaixo ou escreva a sua dúvida do seu jeito.`); }
+      else if (t === 'perg') { const [kk, n] = k.split('.'), q = (OLY_ASS2[kk] || {}).q; if (q && q[+n]) return env(q[+n]); return; }
+      else if (t === 'rh') { st.menu = false; st.etapa = ''; fala(P.user && P.apps.length ? 'Para falar com uma pessoa do RH, abra "Minhas candidaturas" e mande uma mensagem pela sua candidatura. A resposta aparece lá mesmo.' : 'Para falar com o RH, primeiro se candidate a uma vaga. Depois, em "Minhas candidaturas", mande uma mensagem pela sua candidatura.'); }
+      else return;
+      desenha(); };
+    ops.onclick = e => { const b = e.target.closest('[data-du]'); if (b) acao(b.dataset.du); };
+    $('#du-ok', m).onclick = () => env($('#du-t', m).value); $('#du-t', m).onkeydown = e => { if (e.key === 'Enter') env(e.target.value); };
+    desenha(); } });
 }
 /* ---------- Referências profissionais ---------- */
 function editarReferencias() {
