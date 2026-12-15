@@ -1211,15 +1211,15 @@ function pp36Html(a, e) {
 const CV36 = { base: null };
 async function cv36Base() { if (CV36.base !== null) return CV36.base; try { const r = await fetch('https://firestore.googleapis.com/v1/projects/nexum-30044/databases/(default)/documents/plataforma/publico?key=AIzaSyDdcLJdO2qnmiGsR1EsKFu-uJfs4FRNvA4'); const f = r.ok ? ((await r.json()).fields || {}) : {}; CV36.base = String((f.asaasUrl || {}).stringValue || '').replace(/\/+$/, ''); } catch (e) { CV36.base = ''; } return CV36.base; }
 async function cv36Pedir(texto) {
-  const base = await cv36Base(); if (!base || !auth.currentUser) throw new Error('A ajuda da IA não está disponível agora. Preencha o perfil normalmente.');
+  const base = await cv36Base(); if (!base || !auth.currentUser) throw new Error('A ajuda da OLY não está disponível agora. Preencha o perfil normalmente.');
   const tk = await auth.currentUser.getIdToken(), p = P.perfil || {}, r = await fetch(base + '/api/rs/cand-ia', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tk }, body: JSON.stringify({ tarefa: 'curriculo', texto: texto.slice(0, 3000), cidade: p.cidade || '', interesses: (p.interesses || []).slice(0, 6) }) });
-  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.erro || 'A IA não respondeu agora. Tente de novo em alguns minutos.'); return j;
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.erro || 'A OLY não respondeu agora. Tente de novo em alguns minutos.'); return j;
 }
 function cv36Abrir() {
   const p = P.perfil || {}, ini = [p.resumo || '', ...(p.experiencias || []).map(x => `${x.cargo || ''} na ${x.empresa || ''} ${x.periodo || ''}: ${x.atividades || ''}`), ...(p.formacao || []).map(x => `${x.curso || ''} ${x.instituicao || ''} ${x.situacao || ''}`)].filter(x => x.trim()).join('\n');
-  modal('Montar meu currículo com a IA', `<p class="hint" style="margin-top:0">Escreva do seu jeito, sem se preocupar com português ou formato: onde trabalhou, quanto tempo, o que fazia, cursos e o que sabe fazer. A IA organiza e escreve de forma profissional, sem inventar nada. Você revisa antes de salvar.</p>
+  modal('Montar meu currículo com a OLY', `<p class="hint" style="margin-top:0">Escreva do seu jeito, sem se preocupar com português ou formato: onde trabalhou, quanto tempo, o que fazia, cursos e o que sabe fazer. A OLY organiza e escreve de forma profissional, sem inventar nada. Você revisa antes de salvar.</p>
     <div class="fld"><label for="cv36-t">Sua história profissional</label><textarea class="inp" id="cv36-t" maxlength="3000" style="min-height:170px" placeholder="Ex.: trabalhei 2 anos na loja X vendendo celular e acessório, fazia caixa também quando faltava gente. terminei o ensino médio em 2021, fiz curso de excel online. sei mexer bem em celular e falo um pouco de espanhol">${esc(ini)}</textarea></div><div id="cv36-r"></div>`, {
-    size: 'lg', foot: '<button class="btn sec" data-close>Cancelar</button><button class="btn" id="cv36-go">Organizar com a IA</button>', onMount: m => {
+    size: 'lg', foot: '<button class="btn sec" data-close>Cancelar</button><button class="btn" id="cv36-go">Organizar com a OLY</button>', onMount: m => {
       let res = null; const go = $('#cv36-go', m);
       go.onclick = async () => {
         if (res) { const d = { ...(P.perfil || {}), resumo: res.resumo || p.resumo || '', habilidades: [...new Set([...(p.habilidades || []), ...(res.habilidades || [])])].slice(0, 20), experiencias: (res.experiencias || []).length ? res.experiencias : (p.experiencias || []), formacao: (res.formacao || []).length ? res.formacao : (p.formacao || []), atualizadoEm: agora() };
@@ -1231,8 +1231,8 @@ function cv36Abrir() {
           $('#cv36-r', m).innerHTML = `<div class="cv36p"><h4>Resumo</h4><p>${esc(res.resumo || '')}</p>${(res.experiencias || []).length ? `<h4>Experiência</h4>${L(res.experiencias, x => `<p><b>${esc(x.cargo)}</b>${x.empresa ? ', ' + esc(x.empresa) : ''}${x.periodo ? ` · ${esc(x.periodo)}` : ''}${x.atividades ? `<br>${esc(x.atividades)}` : ''}</p>`)}` : ''}
             ${(res.formacao || []).length ? `<h4>Formação</h4>${L(res.formacao, x => `<p>${esc(x.curso)}${x.instituicao ? ', ' + esc(x.instituicao) : ''}${x.situacao ? ` · ${esc(x.situacao)}` : ''}</p>`)}` : ''}${(res.habilidades || []).length ? `<h4>Habilidades</h4><p>${esc(res.habilidades.join(', '))}</p>` : ''}</div><p class="hint">Confira se está tudo certo. Se algo estiver errado, ajuste o texto acima e organize de novo, ou edite depois no perfil.</p>`;
           go.textContent = 'Usar no perfil e gerar o PDF';
-          $('#cv36-t', m).oninput = () => { res = null; go.textContent = 'Organizar com a IA'; };
-        } catch (er) { toast(er.message, true); go.textContent = 'Organizar com a IA'; } go.disabled = false; };
+          $('#cv36-t', m).oninput = () => { res = null; go.textContent = 'Organizar com a OLY'; };
+        } catch (er) { toast(er.message, true); go.textContent = 'Organizar com a OLY'; } go.disabled = false; };
     } });
 }
 { const _vp36 = vPerfil; vPerfil = function (el) { const r = _vp36.apply(this, arguments); try { const g = $('#cv-g', el); if (g && !$('#cv36-b', el)) { g.insertAdjacentHTML('beforebegin', '<button class="btn sec" id="cv36-b"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg> Montar com a IA</button>'); $('#cv36-b', el).onclick = cv36Abrir; } } catch (e) { console.warn(e); } return r; }; }
@@ -1420,7 +1420,7 @@ function treinosFeitos60(id) { try { return +localStorage.getItem(TR60.k(id)) ||
 async function treinoApi60(corpo) {
   const base = await cv36Base(); if (!base || !auth.currentUser) throw new Error('O treino com IA não está disponível agora.');
   const r = await fetch(base + '/api/rs/cand-treino', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + await auth.currentUser.getIdToken() }, body: JSON.stringify(corpo) });
-  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.erro || 'A IA não respondeu agora. Tente de novo em alguns minutos.'); return j;
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.erro || 'A OLY não respondeu agora. Tente de novo em alguns minutos.'); return j;
 }
 function treino60(a) {
   const v = (P.vagas || []).find(x => x.id === a.vagaId) || {}, cargo = a.vagaTitulo || v.titulo || 'a vaga', desc = [v.descricao, v.requisitos].filter(Boolean).join('\n').slice(0, 1500);
@@ -1663,7 +1663,7 @@ function nvRender65() {
 }
 if (!EID && typeof db !== 'undefined' && db && typeof auth !== 'undefined' && auth) {
   nvCarregar65();
-  auth.onAuthStateChanged(async u => { P.user = u || null; if (u && !u.isAnonymous) { try { const r = db.doc(`candidatos/${u.uid}`), s = await r.get(); if (!s.exists) await r.set({ nome: P.novoNome || '', email: u.email || '', telefone: '', cidade: '', resumo: '', experiencias: [], formacao: [], habilidades: [], link: '', lgpd: { em: agora(), empresa: 'NEXUM Vagas' }, criadoEm: agora() }); } catch(e){self.__eng&&__eng(e)} nvMinhas65(); } else { NV65.apps = null; nvRender65(); } });
+  auth.onAuthStateChanged(async u => { P.user = u || null; if (u && !u.isAnonymous) { try { const r = db.doc(`candidatos/${u.uid}`), s = await r.get(); if (!s.exists) await r.set({ nome: P.novoNome || '', email: u.email || '', telefone: '', cidade: '', resumo: '', experiencias: [], formacao: [], habilidades: [], link: '', lgpd: { em: agora(), empresa: 'NEXUM Vagas' }, criadoEm: agora() }); } catch(e){self.__eng&&__eng(e)} nvMinhas65().then(() => { const f = P.apos; P.apos = null; if (f) setTimeout(f, 200); }); } else { NV65.apps = null; nvRender65(); } });
 }
 </script>
 <script>
@@ -1773,6 +1773,143 @@ nvRender65 = function () {
   try { botaoDuvidas(); } catch(e){self.__eng&&__eng(e)}
 };
 if (!EID && $('#view') && NV65.vagas != null) nvRender65();
+</script>
+
+<script>
+/* =====================================================================
+   NEXUM Vagas: Meu perfil, currículo no modelo Vitae e uma candidatura por vaga
+   ===================================================================== */
+/* Troque para true se a regra passar a ser "uma candidatura em andamento por vez" (em todas as empresas). */
+const UMA_POR_VEZ = false;
+const IC70 = { ok: '<path d="m5 12 4 4 10-10"/>', vazio: '<circle cx="12" cy="12" r="8"/>', clip: '<path d="m21 11-8.5 8.5a5 5 0 0 1-7-7L14 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L15 7"/>', baixar: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>', user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>', doc: '<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>' };
+const ic70 = (k, s = 16) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px;flex:none">${IC70[k] || ''}</svg>`;
+function pf70Itens(p) {
+  p = p || {}; const it = [['Nome e WhatsApp', String(p.nome || '').trim().split(/\s+/).length > 1 && String(p.telefone || '').replace(/\D/g, '').length >= 10], ['Cidade', !!p.cidade], ['Sobre você', String(p.resumo || '').trim().length >= 30], ['Experiência', (p.experiencias || []).length > 0], ['Formação', (p.formacao || []).length > 0], ['Habilidades', (p.habilidades || []).length > 0], ['Currículo', !!p.curriculo]];
+  return { it, pct: Math.round(it.filter(x => x[1]).length / it.length * 100) };
+}
+function pf70Salvar(d) {
+  return db.doc(`candidatos/${P.user.uid}`).set(d).then(async () => { P.perfil = d; const pub = { ...d }; delete pub.lgpd; delete pub.criadoEm;
+    if (EID) for (const a of (P.apps || []).filter(a => !final(etapaC(a)))) await sub(EID, 'apps').doc(a.id).update({ perfil: pub }).catch(__e => { self.__eng && __eng(__e); }); });
+}
+function pf70BaixarCV() {
+  const c = (P.perfil || {}).curriculo; if (!c || !/^data:/.test(c.data || '')) return toast('Nenhum currículo no perfil.', true);
+  try { const [h, b64] = c.data.split(','), bin = atob(b64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    const u = URL.createObjectURL(new Blob([u8], { type: (h.match(/data:([^;]+)/) || [])[1] || c.tipo || 'application/pdf' })), a = document.createElement('a'); a.href = u; a.download = c.nome || 'curriculo.pdf'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 3000); } catch (e) { toast('Não foi possível abrir o currículo.', true); }
+}
+/* Currículo em PDF no modelo Vitae: coluna lateral escura com contato e habilidades, e a história profissional à direita. */
+montarCurriculoPDF = async function (p) {
+  const { jsPDF } = await carregarJsPDF(); const doc = new jsPDF({ unit: 'mm', format: 'a4', compress: true });
+  const W = 210, H = 297, SB = 66, X = SB + 10, LW = W - X - 14, AZ = [18, 80, 212], ESC = [14, 26, 51], CIN = [90, 101, 125], CLARO = [205, 216, 240];
+  const fundo = () => { doc.setFillColor(...ESC); doc.rect(0, 0, SB, H, 'F'); doc.setFillColor(...AZ); doc.rect(SB, 0, 1.4, H, 'F'); };
+  fundo(); let y = 26, ys = 0;
+  const quebra = h => { if (y + h > 284) { doc.addPage(); fundo(); y = 20; } };
+  const txt = (t, size, cor, bold, esp = 1.38, x = X, larg = LW) => { doc.setFont('helvetica', bold ? 'bold' : 'normal'); doc.setFontSize(size); doc.setTextColor(...cor); doc.splitTextToSize(String(t || ''), larg).forEach(l => { quebra(size * 0.36 * esp); doc.text(l, x, y); y += size * 0.36 * esp; }); };
+  const secao = t => { y += 5; quebra(14); doc.setFont('helvetica', 'bold'); doc.setFontSize(11); doc.setTextColor(...AZ); doc.text(t.toUpperCase(), X, y); y += 2.2; doc.setDrawColor(...AZ); doc.setLineWidth(0.6); doc.line(X, y, X + 22, y); y += 6.5; };
+  /* coluna lateral */
+  const ini = String(p.nome || '?').trim().split(/\s+/).filter(Boolean); const sg = ((ini[0] || '?')[0] + (ini.length > 1 ? ini[ini.length - 1][0] : '')).toUpperCase();
+  doc.setFillColor(...AZ); doc.circle(SB / 2, 30, 15, 'F'); doc.setFont('helvetica', 'bold'); doc.setFontSize(20); doc.setTextColor(255, 255, 255); doc.text(sg, SB / 2, 37, { align: 'center' });
+  ys = 58; const sx = 9, sw = SB - 18;
+  const stit = t => { ys += 4; doc.setFont('helvetica', 'bold'); doc.setFontSize(9.5); doc.setTextColor(255, 255, 255); doc.text(t.toUpperCase(), sx, ys); ys += 1.8; doc.setDrawColor(...AZ); doc.setLineWidth(0.5); doc.line(sx, ys, sx + 14, ys); ys += 5.2; };
+  const stxt = (t, size = 8.8, cor = CLARO, bold = false) => { doc.setFont('helvetica', bold ? 'bold' : 'normal'); doc.setFontSize(size); doc.setTextColor(...cor); doc.splitTextToSize(String(t || ''), sw).forEach(l => { if (ys > 286) return; doc.text(l, sx, ys); ys += size * 0.36 * 1.42; }); };
+  const cont = [['Telefone', p.telefone ? tel(p.telefone) : ''], ['E-mail', p.email || ''], ['Cidade', p.cidade || ''], ['Link', p.link || '']].filter(x => x[1]);
+  if (cont.length) { stit('Contato'); cont.forEach(([k, v]) => { stxt(k, 7.6, [150, 168, 205], true); stxt(v); ys += 1.6; }); }
+  if ((p.habilidades || []).length) { stit('Habilidades'); p.habilidades.slice(0, 20).forEach(h => stxt('•  ' + h)); }
+  if ((p.interesses || []).length) { ys += 2; stit('Áreas de interesse'); p.interesses.slice(0, 8).forEach(h => stxt('•  ' + h)); }
+  /* coluna principal */
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(8.5); doc.setTextColor(...AZ); doc.text('CURRICULUM VITAE', X, 18);
+  txt(p.nome || '', 23, ESC, true, 1.12);
+  const cargo = ((p.experiencias || [])[0] || {}).cargo || (p.interesses || [])[0] || '';
+  if (cargo) { y += 0.5; txt(cargo, 12, CIN, false); }
+  y += 1;
+  if (p.resumo) { secao('Perfil profissional'); txt(p.resumo, 10.2, ESC, false); }
+  if ((p.experiencias || []).length) { secao('Experiência profissional');
+    p.experiencias.forEach(x => { quebra(16); const y0 = y; doc.setFillColor(...AZ); doc.circle(X + 1.2, y0 - 1.3, 1.2, 'F');
+      txt(x.cargo || '', 11, ESC, true, 1.35, X + 5, LW - 5); if (x.empresa || x.periodo) txt([x.empresa, x.periodo].filter(Boolean).join('  ·  '), 9.3, CIN, false, 1.35, X + 5, LW - 5); if (x.atividades) txt(x.atividades, 9.8, ESC, false, 1.38, X + 5, LW - 5); y += 3; }); }
+  if ((p.formacao || []).length) { secao('Formação');
+    p.formacao.forEach(x => { quebra(12); doc.setFillColor(...AZ); doc.circle(X + 1.2, y - 1.3, 1.2, 'F'); txt(x.curso || '', 10.5, ESC, true, 1.35, X + 5, LW - 5); const s = [x.instituicao, x.situacao].filter(Boolean).join('  ·  '); if (s) txt(s, 9.3, CIN, false, 1.35, X + 5, LW - 5); y += 2; }); }
+  const n = doc.getNumberOfPages(); for (let i = 1; i <= n; i++) { doc.setPage(i); doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(...CIN); doc.text(`Atualizado em ${new Date().toLocaleDateString('pt-BR')}${n > 1 ? `  ·  página ${i} de ${n}` : ''}`, X, 291); }
+  return doc;
+};
+/* Perfil: quanto falta, anexar currículo, baixar e OLY */
+{ const _vp70 = vPerfil; vPerfil = function (el) { const r = _vp70.apply(this, arguments); try {
+  const p = P.perfil || {}, { it, pct } = pf70Itens(p);
+  el.insertAdjacentHTML('afterbegin', `<section class="panel pf70"><div class="row" style="gap:10px;align-items:center"><div style="flex:1;min-width:200px"><b>${pct === 100 ? 'Seu perfil está completo' : `Seu perfil está ${pct}% completo`}</b><div class="hint">${pct === 100 ? 'Ele é enviado junto com cada candidatura, em todas as empresas.' : 'Perfis completos chamam mais a atenção do RH. Ele vale para todas as vagas.'}</div></div>${pct < 100 ? '<button class="btn sm" id="pf70-c">Completar perfil</button>' : ''}</div>
+    <div class="pf70-bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="Perfil completo"><i style="width:${pct}%"></i></div>
+    <div class="pf70-it">${it.map(([t, ok]) => `<span class="${ok ? 'ok' : ''}">${ic70(ok ? 'ok' : 'vazio', 14)} ${t}</span>`).join('')}</div></section>`);
+  const c = $('#pf70-c', el); if (c) c.onclick = () => editarPerfil();
+  const box = $('.cv-box', el);
+  if (box) { const s = box.querySelector('span'); if (s) s.textContent = 'Seu currículo em PDF no modelo Vitae, feito com os dados do perfil. Ou anexe o seu, em PDF ou foto.';
+    const ia = $('#cv36-b', el); if (ia) ia.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg> A OLY monta para mim';
+    box.insertAdjacentHTML('beforeend', `<label class="btn sec" id="pf70-an" style="cursor:pointer">${ic70('clip')} Anexar currículo<input type="file" id="pf70-f" accept="application/pdf,image/*" hidden></label>${p.curriculo ? `<button class="btn ghost" id="pf70-b">${ic70('baixar')} Baixar meu currículo</button>` : ''}`);
+    const f = $('#pf70-f', el); f.onchange = async () => { const a = f.files[0]; if (!a) return; try { const cv = await lerArquivo(a); await pf70Salvar({ ...(P.perfil || {}), curriculo: cv, atualizadoEm: agora() }); toast('Currículo anexado ao seu perfil.'); render(); } catch (er) { toast(er.message || msgErro(er), true); } };
+    const b = $('#pf70-b', el); if (b) b.onclick = pf70BaixarCV; }
+  if (!EID) { const rf = el.querySelector('[data-refs]'); if (rf) rf.remove(); }
+} catch (e) { console.warn(e); } return r; }; }
+document.head.insertAdjacentHTML('beforeend', '<style>.pf70-bar{height:8px;border-radius:99px;background:var(--line,#e3e8f2);overflow:hidden;margin:12px 0 10px}.pf70-bar i{display:block;height:100%;background:var(--pri,#1250d4);border-radius:99px;transition:width .4s}.pf70-it{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;opacity:.7}.pf70-it .ok{opacity:1;color:var(--ok,#14804a)}.pf70-cta{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:0 0 16px;padding:16px;border-radius:16px;border:1px solid var(--line,#e3e8f2);background:var(--pri-s,#eef3ff)}.pf70-cta div{flex:1;min-width:220px;display:grid;gap:2px}.nv2-ja{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--ok,#14804a)}</style>');
+
+/* Uma candidatura por vaga (e, se UMA_POR_VEZ, uma em andamento por vez) */
+async function pf70Ativas(exceto) {
+  const l = ((P.perfil || {}).candidaturas || []).slice(-30).filter(c => !(c.eid === EID && c.vagaId === exceto));
+  const r = await Promise.all(l.map(async c => { try { const s = await db.doc(`empresas/${c.eid}/apps/${c.appId}`).get(); if (!s.exists) return null; const a = s.data(), et = a.desistiu && !['aprovado', 'reprovado'].includes(a.etapa) ? 'desistiu' : a.etapa; return final(et) ? null : c; } catch (e) { return null; } }));
+  return r.filter(Boolean);
+}
+async function pf70Pode(v) {
+  if (!v || !EID) return true;
+  const ja = () => { toast('Você já se candidatou a esta vaga. Acompanhe por aqui.'); go('minhas'); return false; };
+  if ((P.apps || []).some(a => a.vagaId === v.id)) return ja();
+  if (P.user) { try { const s = await sub(EID, 'apps').doc(`${v.id}_${P.user.uid}`).get(); if (s.exists) return ja(); } catch (e) { self.__eng && __eng(e); } }
+  if (UMA_POR_VEZ && P.user && !ehAnonimo()) { const at = await pf70Ativas(v.id); if (at.length) { const c = at[0]; modal('Uma candidatura por vez', `<p style="margin-top:0">Você já está participando da seleção para <b>${esc(c.vagaTitulo || 'uma vaga')}</b>${c.empresa ? ` na ${esc(c.empresa)}` : ''}. Para se candidatar a outra vaga, espere o resultado ou desista daquela candidatura.</p>`, { size: 'sm', foot: '<button class="btn" data-close>Entendi</button>' }); return false; } }
+  return true;
+}
+if (typeof candidatar === 'function') { const _cd70 = candidatar; candidatar = async function (v) { if (P.user && !(await pf70Pode(v))) return; return _cd70.apply(this, arguments); }; }
+if (typeof candidaturaRapida === 'function') { const _cr70 = candidaturaRapida; candidaturaRapida = async function (v) {
+  try { if (v && EID && localStorage.getItem(`rs:ja:${EID}:${v.id}`) && !(P.apps || []).some(a => a.vagaId === v.id)) return modal('Você já se candidatou', '<p style="margin-top:0">Já existe uma candidatura para esta vaga feita neste aparelho. Entre na sua conta para acompanhar.</p>', { size: 'sm', foot: '<button class="btn sec" data-close>Fechar</button><button class="btn" id="cr70-e">Entrar</button>', onMount: m => $('#cr70-e', m).onclick = () => { closeModal(); telaAuth(null, 'in'); } }); } catch (e) { self.__eng && __eng(e); }
+  if (!(await pf70Pode(v))) return; return _cr70.apply(this, arguments); }; }
+
+/* render: no NEXUM Vagas (sem empresa) a tela é a do NEXUM Vagas; nas empresas, guarda neste aparelho as vagas já candidatadas */
+{ const _rd70 = render; render = function () { if (!EID) return nvRender65(); const r = _rd70.apply(this, arguments); try { (P.apps || []).forEach(a => a.vagaId && localStorage.setItem(`rs:ja:${EID}:${a.vagaId}`, '1')); } catch (e) { self.__eng && __eng(e); } return r; }; }
+
+/* NEXUM Vagas: menu com Meu perfil, chamada para criar o perfil e marca de vaga já candidatada */
+if (!EID && typeof nvRender65 === 'function') {
+  NV65.view = NV65.view || 'vagas';
+  const nvIr70 = v => { NV65.view = v; nvRender65(); window.scrollTo(0, 0); };
+  const _nv70 = nvRender65;
+  nvRender65 = function () {
+    const logado = !!(P.user && !P.user.isAnonymous); if (!logado) NV65.view = 'vagas';
+    const r = _nv70.apply(this, arguments);
+    try {
+      const el = $('#view'), menu = $('#menu'); if (!el) return r;
+      if (menu) { menu.innerHTML = logado ? `<button data-nv="vagas" class="${NV65.view === 'vagas' ? 'on' : ''}">Vagas</button><button data-nv="perfil" class="${NV65.view === 'perfil' ? 'on' : ''}">Meu perfil</button><button id="nv-sair">Sair</button>` : '<button class="on" data-nv="vagas">Vagas</button><button data-nv="criar">Criar meu perfil</button><button id="nv-ent">Entrar</button>';
+        $$('[data-nv]', menu).forEach(b => b.onclick = () => b.dataset.nv === 'criar' ? telaAuth(() => nvIr70('perfil'), 'up') : nvIr70(b.dataset.nv));
+        const en = $('#nv-ent'); if (en) en.onclick = () => telaAuth(() => nvMinhas65(), 'in'); const sa = $('#nv-sair'); if (sa) sa.onclick = () => { NV65.view = 'vagas'; auth.signOut(); }; }
+      if (NV65.view === 'perfil' && logado) {
+        document.title = 'Meu perfil · NEXUM Vagas';
+        if (!P.perfil) { el.innerHTML = '<div class="panel empty"><b>Abrindo seu perfil…</b></div>'; if (!NV65.pfCarregando) { NV65.pfCarregando = 1; nvMinhas65().finally(() => { NV65.pfCarregando = 0; }); } return r; }
+        P.apps = []; vPerfil(el);
+        el.insertAdjacentHTML('afterbegin', `<button class="btn ghost sm" id="nv70-v" style="margin:0 0 10px">← Voltar para as vagas</button>`); $('#nv70-v', el).onclick = () => nvIr70('vagas');
+        const cand = (NV65.apps || []); el.insertAdjacentHTML('beforeend', `<section class="panel"><h2 style="margin-bottom:8px">Minhas candidaturas</h2>${cand.length ? cand.map(c => { const et = c.a ? (c.a.desistiu && !['aprovado', 'reprovado'].includes(c.a.etapa) ? 'desistiu' : c.a.etapa) : ''; const [t, k] = ETAPA_NV65[et] || ['Ver andamento', 'mut']; return `<a class="row" href="rs_candidato.html?e=${encodeURIComponent(c.eid)}" style="gap:8px;padding:10px 0;border-bottom:1px solid var(--line);text-decoration:none;color:inherit"><div style="flex:1"><b>${esc(c.vagaTitulo || 'Vaga')}</b><div class="hint">${esc(c.empresa || '')}</div></div><span class="pill ${k}">${esc(t)}</span></a>`; }).join('') : '<p class="hint" style="margin:0">Você ainda não se candidatou. Escolha uma vaga e envie seu perfil com um clique.</p>'}<p class="hint" style="margin:10px 0 0">Você se candidata uma vez a cada vaga.</p></section>`);
+        const x = $('#pf-x', el); if (x) x.onclick = () => modal('Excluir minha conta', '<p style="margin-top:0">Vamos apagar seu perfil, seu currículo e suas candidaturas feitas pelo NEXUM Vagas. Isso não pode ser desfeito.</p><div class="fld"><label for="x70-s">Digite sua senha para confirmar</label><input class="inp" type="password" id="x70-s" autocomplete="current-password"></div>', { size: 'sm', foot: '<button class="btn sec" data-close>Cancelar</button><button class="btn bad" id="x70-ok">Excluir tudo</button>', onMount: m => $('#x70-ok', m).onclick = async () => {
+          const b = $('#x70-ok', m); b.disabled = true;
+          try { await auth.signInWithEmailAndPassword(P.user.email, $('#x70-s', m).value); const u = auth.currentUser;
+            for (const c of ((P.perfil || {}).candidaturas || [])) await db.doc(`empresas/${c.eid}/apps/${c.appId}`).delete().catch(__e => { self.__eng && __eng(__e); });
+            await db.doc(`candidatos/${u.uid}`).delete(); NV65.view = 'vagas'; P.perfil = null; await u.delete(); closeModal(); toast('Conta excluída.'); } catch (er) { b.disabled = false; toast(msgErro(er), true); } } });
+        const dd = $('#pf-d', el); if (dd) dd.onclick = () => { const p = P.perfil || {}, d = { perfil: { ...p, curriculo: p.curriculo ? '[arquivo anexado]' : null, candidaturas: undefined }, candidaturas: (p.candidaturas || []).map(c => ({ vaga: c.vagaTitulo, empresa: c.empresa, em: c.em })), geradoEm: agora() };
+          const u = URL.createObjectURL(new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' })), a = document.createElement('a'); a.href = u; a.download = 'meus_dados.json'; a.click(); setTimeout(() => URL.revokeObjectURL(u), 1500); };
+        return r;
+      }
+      /* tela de vagas */
+      const hero = $('.nv2-hero', el);
+      if (hero && !$('.pf70-cta', el)) { const p = P.perfil || {}, { pct } = pf70Itens(p);
+        const cta = !logado ? `<div class="pf70-cta">${ic70('user', 26)}<div><b>Crie seu perfil e seu currículo uma vez</b><span class="hint">Anexe o seu currículo ou deixe a OLY montar um no modelo Vitae. Depois é só se candidatar com um clique.</span></div><button class="btn" id="pf70-cr">Criar meu perfil</button></div>`
+          : pct < 100 ? `<div class="pf70-cta">${ic70('doc', 26)}<div><b>Seu perfil está ${pct}% completo</b><span class="hint">Complete e tenha seu currículo pronto para todas as vagas.</span></div><button class="btn" id="pf70-cr">Ver meu perfil</button></div>` : '';
+        if (cta) { hero.insertAdjacentHTML('afterend', cta); $('#pf70-cr', el).onclick = () => logado ? nvIr70('perfil') : telaAuth(() => nvIr70('perfil'), 'up'); } }
+      const ja = new Set(((P.perfil || {}).candidaturas || []).map(c => `${c.eid}|${c.vagaId}`));
+      if (logado && ja.size) $$('a.nv2-c', el).forEach(a => { try { const u = new URL(a.getAttribute('href'), location.href), k = `${u.searchParams.get('e')}|${u.searchParams.get('v')}`; if (ja.has(k)) { const b = a.querySelector('.rod b'); if (b) b.outerHTML = `<span class="nv2-ja">${ic70('ok', 14)} Você já se candidatou</span>`; } } catch (e) { self.__eng && __eng(e); } });
+    } catch (e) { console.warn(e); }
+    return r;
+  };
+  if ($('#view') && NV65.vagas != null) nvRender65();
+}
 </script>
 
 </body></html>
