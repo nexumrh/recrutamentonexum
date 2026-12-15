@@ -1229,6 +1229,7 @@ function convidarHorario(a) {
 }
 /* ---------- Triagem com IA (Groq) ---------- */
 const iaKey = () => (S.ia || {}).chave || '';
+const iaOk = () => !!iaKey() || (typeof SUP_IA !== 'undefined' && !!SUP_IA.servidor);
 async function groq(messages, model = 'openai/gpt-oss-120b') {
   /* tenta a chave da empresa e a da plataforma, e vários modelos: o Groq desativa modelos antigos (erro 404) */
   const temImg = messages.some(m => Array.isArray(m.content) && m.content.some(c => c.type === 'image_url')), json = !/scout|maverick/.test(model);
@@ -1271,8 +1272,8 @@ async function analisarIA(a) {
 }
 function painelIA(a, pv) {
   const x = pv.ia;
-  if (!x) return `<div class="panel ia" style="padding:12px 14px"><div class="row"><span style="flex:1"><b>Triagem com IA</b><br><span class="hint">${iaKey() ? 'Resumo do currículo, nota de aderência à vaga e sugestão de nota para as respostas escritas.' : 'Configure a chave gratuita da Groq em Configurações > Inteligência artificial.'}</span></span>${iaKey() && ehEditor() ? '<button class="btn sm" id="ia-go">Analisar com IA</button>' : ''}</div></div>`;
-  return `<div class="panel ia" style="padding:12px 14px"><div class="row" style="margin-bottom:6px"><b style="flex:1">Análise da IA: aderência ${x.aderencia}/10</b>${ehEditor() && iaKey() ? '<button class="btn ghost sm" id="ia-go">Analisar de novo</button>' : ''}</div><p style="margin:0 0 6px">${esc(x.resumo)}</p>
+  if (!x) return `<div class="panel ia" style="padding:12px 14px"><div class="row"><span style="flex:1"><b>Triagem com IA</b><br><span class="hint">${iaOk() ? 'Resumo do currículo, nota de aderência à vaga e sugestão de nota para as respostas escritas.' : 'Configure a chave gratuita da Groq em Configurações > Inteligência artificial.'}</span></span>${iaOk() && ehEditor() ? '<button class="btn sm" id="ia-go">Analisar com IA</button>' : ''}</div></div>`;
+  return `<div class="panel ia" style="padding:12px 14px"><div class="row" style="margin-bottom:6px"><b style="flex:1">Análise da IA: aderência ${x.aderencia}/10</b>${ehEditor() && iaOk() ? '<button class="btn ghost sm" id="ia-go">Analisar de novo</button>' : ''}</div><p style="margin:0 0 6px">${esc(x.resumo)}</p>
     ${x.fortes.length ? `<p class="hint" style="margin:0 0 4px"><b>Pontos fortes:</b> ${x.fortes.map(esc).join('; ')}</p>` : ''}${x.lacunas.length ? `<p class="hint" style="margin:0 0 4px"><b>Lacunas:</b> ${x.lacunas.map(esc).join('; ')}</p>` : ''}${x.perguntar.length ? `<p class="hint" style="margin:0 0 4px"><b>Perguntar na entrevista:</b> ${x.perguntar.map(esc).join(' / ')}</p>` : ''}
     <p class="hint" style="margin:6px 0 0">${x.leuCv ? 'Leu o currículo anexado.' : 'Sem currículo legível: baseada no perfil e nas respostas.'} É um apoio: a decisão é sua.</p></div>`;
 }
@@ -1340,7 +1341,8 @@ function cfgCarreiras(w) {
   des();
 }
 function cfgIA(w) {
-  w.innerHTML = `<section class="panel"><h2 style="margin-bottom:6px">Triagem com inteligência artificial</h2><p class="hint" style="margin-top:0">Usa a Groq, que tem plano gratuito. A IA lê o currículo, dá uma nota de aderência à vaga e sugere notas para as respostas escritas. Ela foi instruída a ignorar idade, gênero, origem e outros dados pessoais. A decisão continua sendo da equipe.</p>
+  w.innerHTML = `<section class="panel"><h2 style="margin-bottom:6px">Inteligência artificial</h2><p class="hint" style="margin-top:0">A IA já vem ligada pelo servidor NEXUM, sem configurar nada: lê o currículo, dá a nota de aderência à vaga, monta o ranking, escreve o anúncio e o roteiro da entrevista e dá o parecer da entrevista. Ela foi instruída a ignorar idade, gênero, origem, saúde, religião e outros dados pessoais. A decisão continua sendo da equipe.</p>
+    <p class="hint" style="margin:0 0 6px"><b>Chave própria (opcional):</b> se a empresa preferir usar a própria conta da Groq, siga os passos e cole a chave abaixo.</p>
     <ol style="line-height:1.8;margin:0 0 12px;padding-left:20px"><li>Crie uma conta em <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a>.</li><li>Clique em <b>Create API Key</b> e copie a chave.</li><li>Cole abaixo e salve. Ela vale para toda a equipe e os candidatos não têm acesso.</li></ol>
     <div class="fld"><label for="ia-k">Chave da Groq</label><input class="inp" type="password" id="ia-k" value="${esc(iaKey())}" placeholder="gsk_..." autocomplete="off"></div><div class="row end"><button class="btn" id="ia-ok">Salvar chave</button></div></section>`;
   $('#ia-ok', w).onclick = async () => { const k = $('#ia-k', w).value.trim(); if (k && !/^gsk_/.test(k)) return toast('A chave da Groq começa com gsk_.', true); try { await sub(S.eid, 'config').doc('ia').set({ chave: k, por: S.me.nome, em: agora() }); log(k ? 'Configurou a chave da IA' : 'Removeu a chave da IA'); toast(k ? 'Chave salva.' : 'Chave removida.'); } catch (er) { toast(msgErro(er), true); } };
@@ -2031,7 +2033,7 @@ function supAbrir(prot) {
 async function supNovo() {
   if (!await supConectar()) return; const prot = supProt();
   const d = { protocolo: prot, origem: 'recrutamento', tid: S.eid || '', empresa: (S.emp && S.emp.nome) || '', uid: SUP.uid, rsUid: (S.user && S.user.uid) || '', nome: (S.me && S.me.nome) || '', email: (S.user && S.user.email) || '', status: 'bot', criadoEm: new Date().toISOString(), atualizadoEm: new Date().toISOString(), naoLidoDono: false, naoLidoRh: false,
-    msgs: [supMsg('bot', `Olá, ${String((S.me && S.me.nome) || '').split(' ')[0] || 'tudo bem'}! Seja bem-vindo(a) ao suporte do NEXUM Recrutamento e Seleção. 😊\nSeu protocolo é ${prot}.\n\nSou o assistente virtual: pode perguntar qualquer dúvida sobre o sistema. Se preferir falar com uma pessoa, toque em "Falar com atendente".`)] };
+    msgs: [supMsg('bot', `Olá, ${String((S.me && S.me.nome) || '').split(' ')[0] || 'tudo bem'}! Seja bem-vindo(a) ao suporte do NEXUM Recrutamento e Seleção.\nSeu protocolo é ${prot}.\n\nSou o assistente virtual: pode perguntar qualquer dúvida sobre o sistema. Se preferir falar com uma pessoa, toque em "Falar com atendente".`)] };
   try { await SUP.db.doc(`suporte/${prot}`).set(d); SUP.lista = [...SUP.lista.filter(x => x.protocolo !== prot), d]; supAbrir(prot); setTimeout(() => $('#sp-t') && $('#sp-t').focus(), 50); } catch (e) { toast('Não foi possível abrir o atendimento: ' + msgErro(e), true); }
 }
 async function supEnviar() {
@@ -2209,7 +2211,7 @@ function painelGraficos(el) {
 if (iniciarFirebase('rs-recrutador')) auth.onAuthStateChanged(u => { if (S.criando) return; if (u) entrar(u); else { S.subs.forEach(f => f()); S.subs = []; S.me = null; telaLogin(S.avisoLogin); S.avisoLogin = null; } });
 
 /* LOTE 17: link de pagamento (Asaas) enviado pelo atendente no chat do suporte */
-function supPagCard(pg) { const v = 'R$ ' + (+pg.valor || 0).toFixed(2).replace('.', ','), dt = String(pg.vencimento || '').split('-').reverse().join('/'); return `<div class="sp-pg"><b>💳 ${v}</b><span>vence em ${dt}</span><div class="sp-pg-b"><a href="${esc(pg.fatura)}" target="_blank" rel="noopener">Pagar agora</a>${pg.pix ? `<button type="button" data-sppix="${esc(pg.pix)}">Copiar PIX</button>` : ''}</div></div>`; }
+function supPagCard(pg) { const v = 'R$ ' + (+pg.valor || 0).toFixed(2).replace('.', ','), dt = String(pg.vencimento || '').split('-').reverse().join('/'); return `<div class="sp-pg"><b>${v}</b><span>vence em ${dt}</span><div class="sp-pg-b"><a href="${esc(pg.fatura)}" target="_blank" rel="noopener">Pagar agora</a>${pg.pix ? `<button type="button" data-sppix="${esc(pg.pix)}">Copiar PIX</button>` : ''}</div></div>`; }
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-sppix]'); if (!b) return; (navigator.clipboard ? navigator.clipboard.writeText(b.dataset.sppix) : Promise.reject()).then(() => { b.textContent = 'Copiado!'; setTimeout(() => { b.textContent = 'Copiar PIX'; }, 2000); }).catch(() => nxPrompt('Copie:', b.dataset.sppix)); });
 document.head.insertAdjacentHTML('beforeend', `<style>.sp-pg{margin-top:8px;padding:10px 12px;border-radius:12px;background:#fff;border:1px solid #C9D6F2;display:flex;flex-direction:column;gap:2px;white-space:normal}.sp-pg span{font-size:12.5px;color:#6B7280}.sp-pg-b{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}.sp-pg-b a,.sp-pg-b button{flex:1;text-align:center;padding:8px 10px;border-radius:9px;font-weight:700;font-size:13.5px;text-decoration:none;cursor:pointer;border:1px solid #1F5FE8}.sp-pg-b a{background:#1F5FE8;color:#fff}.sp-pg-b button{background:#fff;color:#1F5FE8}</style>`);
 /* =====================================================================
@@ -2234,7 +2236,7 @@ async function rsLicenca() {
 function rsBloqueio(admin, lic) {
   if ($('#rs-lic')) return; const mail = S.me.email || '';
   document.body.insertAdjacentHTML('beforeend', `<div id="rs-lic" style="position:fixed;inset:0;z-index:200;background:rgba(6,18,58,.92);display:flex;align-items:center;justify-content:center;padding:20px"><div style="background:#fff;color:#14203D;border-radius:20px;max-width:480px;width:100%;padding:30px 28px;text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.4)">
-    <div style="font-size:40px">🔒</div><h2 style="margin:8px 0 6px;font-size:23px">${lic ? 'A assinatura do Recrutamento venceu' : 'Ative o NEXUM Recrutamento e Seleção'}</h2>
+    <div style="color:var(--pri)"><svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div><h2 style="margin:8px 0 6px;font-size:23px">${lic ? 'A assinatura do Recrutamento venceu' : 'Ative o NEXUM Recrutamento e Seleção'}</h2>
     <p style="margin:0 0 14px;color:#5B6685;line-height:1.5">${admin ? `Assine por <b>R$ 289/mês</b> com PIX, boleto ou cartão. Assim que o pagamento for confirmado, o acesso é liberado sozinho para <b>${esc(mail)}</b>.` : 'Peça ao administrador da sua empresa para ativar a assinatura. Depois disso, é só entrar de novo.'}</p>
     ${admin ? `<a class="btn" style="display:block;margin-bottom:8px" href="${RS_SITE}?comprar=recrutamento&email=${encodeURIComponent(mail)}" target="_blank" rel="noopener">Assinar agora</a><p style="font-size:12.5px;color:#5B6685;margin:0 0 12px">Use este mesmo e-mail na compra.</p>` : ''}
     <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn sec" id="rs-lic-ok" type="button">Já paguei, verificar</button><button class="btn ghost" id="rs-lic-x" type="button">Sair</button></div></div></div>`);
@@ -2331,7 +2333,7 @@ async function desenharArte(v, fmt) {
 async function arteVaga(v) {
   if (!v || !v.id) return; modal(`Arte da vaga · ${v.titulo}`, '<p class="hint" style="margin-top:0">Gerando as imagens…</p>', { size: 'lg' });
   try { const [feed, story] = await Promise.all([desenharArte(v, 'feed'), desenharArte(v, 'story')]), uF = feed.toDataURL('image/png'), uS = story.toDataURL('image/png'), link = linkPortal(v.id) + '&origem=Instagram';
-    const leg = `🚀 Vaga aberta: ${v.titulo}${v.loja || v.local ? ` na ${v.loja || v.local}` : ''}!\n${v.salario ? `💰 ${/^\d/.test(v.salario) ? 'R$ ' + v.salario : v.salario}\n` : ''}${v.contrato ? `📄 ${v.contrato}\n` : ''}\nCandidate-se pelo link: ${link}\n\n#vagas #emprego${S.emp.cidade ? ' #' + String(S.emp.cidade).split('/')[0].replace(/\s+/g, '').toLowerCase() : ''} #trabalheconosco`;
+    const leg = `Vaga aberta: ${v.titulo}${v.loja || v.local ? ` na ${v.loja || v.local}` : ''}!\n${v.salario ? `Salário: ${/^\d/.test(v.salario) ? 'R$ ' + v.salario : v.salario}\n` : ''}${v.contrato ? `Contrato: ${v.contrato}\n` : ''}\nCandidate-se pelo link: ${link}\n\n#vagas #emprego${S.emp.cidade ? ' #' + String(S.emp.cidade).split('/')[0].replace(/\s+/g, '').toLowerCase() : ''} #trabalheconosco`;
     closeModal(true);
     modal(`Arte da vaga · ${v.titulo}`, `<div class="arte-g"><figure><img src="${uF}" alt="Arte da vaga para o feed do Instagram"><figcaption><b>Feed (4:5)</b><a class="btn sm" href="${uF}" download="vaga-${slugEt(v.titulo)}-feed.png">Baixar</a></figcaption></figure><figure><img src="${uS}" alt="Arte da vaga para stories e status do WhatsApp"><figcaption><b>Stories e status (9:16)</b><a class="btn sm" href="${uS}" download="vaga-${slugEt(v.titulo)}-stories.png">Baixar</a></figcaption></figure></div>
       <div class="fld" style="margin-top:12px"><label for="ar-l">Legenda pronta</label><textarea class="inp" id="ar-l" rows="6">${esc(leg)}</textarea></div><p class="hint">O código QR e o link levam direto para a vaga. Quem se candidatar por eles aparece com a origem "Instagram".</p>`,
@@ -2360,8 +2362,8 @@ function painelRanking(el) {
   if (!S.vagaSel || !ehEditor() || $('#rk-p', el)) return; const v = vagaDe(S.vagaSel), l = S.d.apps.filter(a => a.vagaId === S.vagaSel && !final(a) && !a.anonimizado).map(a => ({ a, ...pontuar(a) })).sort((x, y) => (y.nota ?? -1) - (x.nota ?? -1) || y.conf - x.conf);
   if (!l.length) return; const semIA = l.filter(x => !(privDe(x.a.id).ia));
   const sec = document.createElement('section'); sec.className = 'panel'; sec.id = 'rk-p';
-  sec.innerHTML = `<div class="row" style="gap:10px;flex-wrap:wrap;margin-bottom:6px"><div style="flex:1;min-width:220px"><h2 style="margin:0">Ranking · ${esc(v.titulo || '')}</h2><p class="hint" style="margin:2px 0 0">Junta a análise da IA, as perguntas, os testes, a entrevista e as respostas gravadas. Quanto mais etapas, mais confiável.</p></div>${semIA.length && iaKey() ? `<button class="btn sec sm" id="rk-ia">Analisar ${semIA.length} com IA</button>` : ''}</div>
-    <ol class="rk-l">${l.slice(0, 10).map((x, i) => `<li data-rk="${x.a.id}" tabindex="0"><span class="rk-n ${i < 3 && x.nota != null ? 'rk-top' : ''}">${i + 1}º</span><div class="t"><b>${esc(nomeVis(x.a))}</b><span class="hint">${esc(ETAPA[etapaV(x.a)] || '')}${x.elim ? ' · <b style="color:var(--bad)">eliminatória errada</b>' : ''}</span><div class="rk-c">${x.comp.map(c => `<span class="pill">${esc(c[0])} ${Math.round(c[1])}</span>`).join('') || '<span class="hint">Ainda sem notas</span>'}</div></div><b class="rk-s">${x.nota == null ? '—' : x.nota}</b></li>`).join('')}</ol>`;
+  sec.innerHTML = `<div class="row" style="gap:10px;flex-wrap:wrap;margin-bottom:6px"><div style="flex:1;min-width:220px"><h2 style="margin:0">Ranking · ${esc(v.titulo || '')}</h2><p class="hint" style="margin:2px 0 0">Junta a análise da IA, as perguntas, os testes, a entrevista e as respostas gravadas. Quanto mais etapas, mais confiável.</p></div>${semIA.length && iaOk() ? `<button class="btn sec sm" id="rk-ia">Analisar ${semIA.length} com IA</button>` : ''}</div>
+    <ol class="rk-l">${l.slice(0, 10).map((x, i) => `<li data-rk="${x.a.id}" tabindex="0"><span class="rk-n ${i < 3 && x.nota != null ? 'rk-top' : ''}">${i + 1}º</span><div class="t"><b>${esc(nomeVis(x.a))}</b><span class="hint">${esc(ETAPA[etapaV(x.a)] || '')}${x.elim ? ' · <b style="color:var(--bad)">eliminatória errada</b>' : ''}</span><div class="rk-c">${x.comp.map(c => `<span class="pill">${esc(c[0])} ${Math.round(c[1])}</span>`).join('') || '<span class="hint">Ainda sem notas</span>'}</div>${(() => { const ia = privDe(x.a.id).ia; return ia && ia.resumo && !ocultar(x.a) ? `<p class="rk-m">${esc(String(ia.resumo).slice(0, 220))}</p>` : ''; })()}${x.nota != null && x.nota >= 75 && !x.elim && ['inscrito', 'triagem', 'teste'].includes(etapaV(x.a)) ? '<span class="rk-sug">Sugestão: chamar para a entrevista</span>' : ''}</div><b class="rk-s">${x.nota == null ? '—' : x.nota}</b></li>`).join('')}</ol>`;
   el.prepend(sec);
   $$('[data-rk]', sec).forEach(li => { li.onclick = () => abrirCand(li.dataset.rk); li.onkeydown = e => { if (e.key === 'Enter') abrirCand(li.dataset.rk); }; });
   const b = $('#rk-ia', sec); if (b) b.onclick = async () => { b.disabled = true; let k = 0; for (const x of semIA) { b.textContent = `Analisando ${++k} de ${semIA.length}…`; try { const ia = await analisarIA(x.a); const p = privDe(x.a.id); p.ia = ia; if (!S.d.priv.includes(p)) S.d.priv.push(p); } catch (e) { toast(e.message, true); break; } } toast('Análise concluída.'); render(); };
@@ -2390,7 +2392,7 @@ async function avaliarGravacao(a) {
 }
 if (typeof painelGravacao === 'function') { const _pg = painelGravacao; painelGravacao = function (m, a) { _pg.apply(this, arguments); try { const pn = $('#gv-pn', m), g = a.gravacao; if (!pn || !g || $('#gv-ia', m)) return; const resp = g.respostas || {}; if (!Object.keys(resp).length) return;
   const gi = privDe(a.id).gravIA, mostra = x => `<div class="gv-ia">${x.media != null ? `<b>Nota da IA: ${String(x.media).replace('.', ',')}/10</b>` : ''}${x.resumo ? `<p style="margin:4px 0">${esc(x.resumo)}</p>` : ''}${g.perguntas.map((p, i) => x.transcricoes[i] ? `<details><summary>${i + 1}. ${esc(p)}${x.notas[i] ? ` · <b>${String(x.notas[i].nota).replace('.', ',')}</b>` : ''}</summary><p style="margin:6px 0 0">“${esc(x.transcricoes[i])}”</p>${x.notas[i] ? `<p class="hint" style="margin:4px 0 0">${esc(x.notas[i].motivo)}</p>` : ''}</details>` : '').join('')}<p class="hint" style="margin:6px 0 0">Transcrição automática. Ouça a resposta antes de decidir.</p></div>`;
-  pn.insertAdjacentHTML('beforeend', `<div id="gv-ia">${gi ? mostra(gi) : ''}${ehEditor() && iaKey() ? `<button class="btn ${gi ? 'ghost' : ''} sm" id="gv-ia-b" style="margin-top:8px">${gi ? 'Transcrever de novo' : 'Transcrever e dar nota com IA'}</button>` : ''}</div>`);
+  pn.insertAdjacentHTML('beforeend', `<div id="gv-ia">${gi ? mostra(gi) : ''}${ehEditor() && iaOk() ? `<button class="btn ${gi ? 'ghost' : ''} sm" id="gv-ia-b" style="margin-top:8px">${gi ? 'Transcrever de novo' : 'Transcrever e dar nota com IA'}</button>` : ''}</div>`);
   const b = $('#gv-ia-b', m); if (b) b.onclick = async () => { b.disabled = true; b.textContent = 'Ouvindo as respostas…'; try { const x = await avaliarGravacao(a); const p = privDe(a.id); p.gravIA = x; if (!S.d.priv.includes(p)) S.d.priv.push(p); $('#gv-ia', m).innerHTML = mostra(x); toast('Respostas transcritas e avaliadas.'); } catch (e) { toast(e.message, true); b.disabled = false; b.textContent = 'Transcrever e dar nota com IA'; } };
 } catch (e) { console.warn(e); } }; }
 document.head.insertAdjacentHTML('beforeend', `<style>
@@ -3195,7 +3197,7 @@ setInterval(rs35Ciclo, 120000); setTimeout(rs35Ciclo, 6000); setTimeout(rs35Cicl
 /* ficha: mostra a resposta do WhatsApp em cada entrevista */
 { const _ac35 = abrirCand; abrirCand = function (id) { const r = _ac35.apply(this, arguments); try { setTimeout(() => { const a = S.d.apps.find(x => x.id === id), b = document.querySelector('#modal-root .modal-b'); if (!a || !b || b.querySelector('#wc35')) return;
   const l = (S.d.ent || []).filter(e => e.appId === id && e.status === 'agendada' && (e.waPedidoEm || e.remarcar)); if (!l.length) return; const conf = a.confirmacoes || {};
-  b.insertAdjacentHTML('afterbegin', `<div id="wc35" class="note" style="margin:0 0 10px">${l.map(e => `📱 Entrevista de ${fdt(e.inicio)}: ${e.remarcar ? '<b style="color:var(--bad)">pediu para remarcar</b>' : conf[e.id] ? '<b style="color:var(--ok,#0F7A4F)">confirmada</b>' : 'aguardando a resposta no WhatsApp'}`).join('<br>')}</div>`); }, 80); } catch(e){self.__eng&&__eng(e)} return r; }; }
+  b.insertAdjacentHTML('afterbegin', `<div id="wc35" class="note" style="margin:0 0 10px">${l.map(e => `Entrevista de ${fdt(e.inicio)}: ${e.remarcar ? '<b style="color:var(--bad)">pediu para remarcar</b>' : conf[e.id] ? '<b style="color:var(--ok,#0F7A4F)">confirmada</b>' : 'aguardando a resposta no WhatsApp'}`).join('<br>')}</div>`); }, 80); } catch(e){self.__eng&&__eng(e)} return r; }; }
 /* admissão no NEXUM RH: leva a previsão do questionário comportamental */
 { const _pr35 = payloadRH; payloadRH = function (a) { const r = _pr35.apply(this, arguments); try { const pv = privDe(a.id).comport; if (pv && pv.ia && pv.p) r.comport = { rec: String(pv.ia.recomendacao || ''), nota: +pv.ia.nota || 0, resumo: String(pv.ia.resumo || '').slice(0, 400), em: String((a.comport || {}).respondidoEm || '') }; } catch(e){self.__eng&&__eng(e)} return r; }; }
 
@@ -3244,7 +3246,7 @@ async function rs36Calcular() {
     if (n >= 40) break; } } finally { RS36G.rodando = false; }
 }
 const rs36KmTxt = km => km < 1 ? 'menos de 1 km' : `~${String(km < 10 ? Math.round(km * 10) / 10 : Math.round(km)).replace('.', ',')} km`;
-{ const _cc36 = cardCand; cardCand = function (a) { const h = _cc36.apply(this, arguments); try { const d = rs36Dist(a); if (!d || ocultar(a)) return h; const i = h.lastIndexOf('</button>'); return h.slice(0, i) + `<span class="rs36d" title="Distância aproximada pelas ruas até ${esc(d.loja || 'a loja')}">📍 mora a ${rs36KmTxt(d.km)}</span>` + h.slice(i); } catch (e) { return h; } }; }
+{ const _cc36 = cardCand; cardCand = function (a) { const h = _cc36.apply(this, arguments); try { const d = rs36Dist(a); if (!d || ocultar(a)) return h; const i = h.lastIndexOf('</button>'); return h.slice(0, i) + `<span class="rs36d" title="Distância aproximada pelas ruas até ${esc(d.loja || 'a loja')}"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg> mora a ${rs36KmTxt(d.km)}</span>` + h.slice(i); } catch (e) { return h; } }; }
 { const _vc36 = vCands; vCands = function (el) { const r = _vc36.apply(this, arguments); try {
   const cv = $('#cd-v', el), bar = cv ? cv.closest('.row') : el.querySelector('.row'); if (bar && !$('#cd-km', el)) { bar.insertAdjacentHTML('beforeend', `<select class="inp" id="cd-km" style="width:auto" aria-label="Distância até a loja">${opts([['', 'Qualquer distância'], ['3', 'Mora até 3 km'], ['5', 'Mora até 5 km'], ['10', 'Mora até 10 km'], ['20', 'Mora até 20 km']], S.rs36km || '')}</select>`); $('#cd-km', el).onchange = e => { S.rs36km = e.target.value; render(); }; }
   if (S.rs36km) { const lim = +S.rs36km; let sem = 0; $$('[data-ab]', el).forEach(c => { const a = S.d.apps.find(x => x.id === c.dataset.ab), d = a && rs36Dist(a); if (!d) { sem++; c.style.opacity = '.45'; c.title = 'Sem endereço para calcular a distância'; } else if (d.km > lim) c.remove(); });
@@ -3351,7 +3353,7 @@ function rs36Campanha() {
           descricao: `Contratação temporária para ${tp}${per ? ` (${per})` : ''}. ${c[2]}\n\nQuem se destacar pode ser efetivado(a) depois da temporada.`, requisitos: c[3], beneficios: '', prazo: $('#rs36-pz', m).value, status: 'aberta', empresa: S.emp.nome || '', lojaId: l ? l.id : '', loja: l ? l.nome : '', lojaCidade: l ? l.cidade || '' : '', campanha: camp, criadoEm: agora(), por: S.me.nome };
           const r = await sub(S.eid, 'vagas').add(d); criadas.push({ id: r.id, ...d }); }
         log(`Criou a campanha ${camp.nome} com ${criadas.length} vaga(s)`); closeModal(true);
-        const txt = `🎄 ${tp} chegando e estamos contratando!\n\n${criadas.map(v => `• ${v.titulo.split(' · ')[0]}${v.qtd > 1 ? ` (${v.qtd} vagas)` : ''}`).join('\n')}\n\nContrato temporário${per ? ` de ${per}` : ''}${sal ? `, ${sal}` : ''}. Quem se destacar pode ser efetivado(a)!\n\nInscreva-se pelo link: ${linkPortal()}`.replace('🎄 ', tp === 'Natal' ? '🎄 ' : '📣 ');
+        const txt = `${tp} chegando e estamos contratando!\n\n${criadas.map(v => `• ${v.titulo.split(' · ')[0]}${v.qtd > 1 ? ` (${v.qtd} vagas)` : ''}`).join('\n')}\n\nContrato temporário${per ? ` de ${per}` : ''}${sal ? `, ${sal}` : ''}. Quem se destacar pode ser efetivado(a)!\n\nInscreva-se pelo link: ${linkPortal()}`;
         modal('Campanha criada', `<p style="margin-top:0"><b>${criadas.length} vaga(s)</b> abertas para ${esc(tp)}. Texto pronto para Instagram, WhatsApp e status:</p><textarea class="inp" id="rs36-tx" style="min-height:190px">${esc(txt)}</textarea>`, { foot: `<button class="btn sec" id="rs36-bk">Convidar do banco de talentos</button><a class="btn sec" href="https://wa.me/?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener">WhatsApp</a><button class="btn" id="rs36-cp">Copiar texto</button>`, onMount: mm => {
           $('#rs36-cp', mm).onclick = () => { navigator.clipboard.writeText($('#rs36-tx', mm).value).then(() => toast('Texto copiado.')).catch(() => toast('Selecione e copie o texto.', true)); };
           $('#rs36-bk', mm).onclick = () => { closeModal(true); setTimeout(() => { const v = S.d.vagas.find(x => x.id === criadas[0].id) || criadas[0]; convidarBanco(v); }, 400); }; } });
@@ -3399,7 +3401,7 @@ async function rs36Agenda() {
       $('#rs36-at', m).onchange = e => { d.todas = e.target.checked; RS36A.ult = ''; rs36AgendaSinc(true); }; } });
   tela();
 }
-{ const _ve36 = vEnt; vEnt = function (el) { const r = _ve36.apply(this, arguments); try { const t = el.querySelector('.tabs'); if (t && !$('#rs36-agb', el)) { t.insertAdjacentHTML('beforeend', '<button id="rs36-agb" style="margin-left:auto">📅 Agenda no celular</button>'); $('#rs36-agb', el).onclick = e => { e.stopPropagation(); rs36Agenda(); }; } } catch (e) { console.warn(e); } return r; }; }
+{ const _ve36 = vEnt; vEnt = function (el) { const r = _ve36.apply(this, arguments); try { const t = el.querySelector('.tabs'); if (t && !$('#rs36-agb', el)) { t.insertAdjacentHTML('beforeend', '<button id="rs36-agb" style="margin-left:auto;display:inline-flex;align-items:center;gap:6px"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Agenda no celular</button>'); $('#rs36-agb', el).onclick = e => { e.stopPropagation(); rs36Agenda(); }; } } catch (e) { console.warn(e); } return r; }; }
 { const _rd36 = render; render = function () { const r = _rd36.apply(this, arguments); try { clearTimeout(RS36A.t); RS36A.t = setTimeout(() => { if (S.user && S.eid && S.d && S.d.ent) rs36AgendaSinc(false); }, 4000); } catch(e){self.__eng&&__eng(e)} return r; }; }
 
 </script>
@@ -3556,7 +3558,7 @@ function av39Modal(depois) {
 /* no Painel: convite para ligar os avisos, ou a linha de quem já ligou */
 { const _vp39 = vPainel; vPainel = function (el) { const r = _vp39.apply(this, arguments); (async () => { try { if (!ehEditor() && !(S.me && S.me.role === 'gerente')) return; const c = await av39Ler(); if (!el.isConnected || $('#av39-p', el)) return;
   let disp = false; try { disp = localStorage.getItem('rs:av39x:' + (S.me.id || '')) === '1'; } catch(e){self.__eng&&__eng(e)} if (!c && disp) return;
-  el.insertAdjacentHTML('afterbegin', c && c.ativo ? `<div class="panel" id="av39-p" style="padding:10px 14px"><div class="row" style="gap:10px;align-items:center"><span style="flex:1">🔔 Avisos de candidato ligados${c.whats ? ' no WhatsApp ' + esc(av39Fone(c.whats)) : ''}${c.email ? (c.whats ? ' e' : '') + ' no e-mail' : ''}.</span><button class="btn ghost sm" id="av39-a">Alterar</button></div></div>`
+  el.insertAdjacentHTML('afterbegin', c && c.ativo ? `<div class="panel" id="av39-p" style="padding:10px 14px"><div class="row" style="gap:10px;align-items:center"><span style="flex:1"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg> Avisos de candidato ligados${c.whats ? ' no WhatsApp ' + esc(av39Fone(c.whats)) : ''}${c.email ? (c.whats ? ' e' : '') + ' no e-mail' : ''}.</span><button class="btn ghost sm" id="av39-a">Alterar</button></div></div>`
     : `<div class="panel" id="av39-p" style="border-color:var(--pri)"><div class="row" style="gap:10px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:220px"><b>Receba aviso de candidato novo no seu WhatsApp</b><div class="hint">Candidato bom não espera. Você fica sabendo na hora, mesmo com o sistema fechado.</div></div><button class="btn sm" id="av39-a">Ligar avisos</button><button class="btn ghost sm" id="av39-d">Agora não</button></div></div>`);
   $('#av39-a', el).onclick = () => av39Modal(() => { const p = $('#av39-p', el); if (p) p.remove(); vPainel(el); });
   const d = $('#av39-d', el); if (d) d.onclick = () => { try { localStorage.setItem('rs:av39x:' + (S.me.id || ''), '1'); } catch(e){self.__eng&&__eng(e)} $('#av39-p', el).remove(); };
@@ -3829,5 +3831,209 @@ setInterval(() => sincVitrine65(false), 20000);
 { const q = new URLSearchParams(location.search); if (q.get('pedir')) { const t = setInterval(() => { try { if (!S || !S.me || !S.emp || typeof formPedido !== 'function') return; clearInterval(t);
   formPedido(); setTimeout(() => { const s = (id, v) => { const e = document.getElementById(id); if (e && v) e.value = v; }; s('pe-c', q.get('pedir')); s('pe-l', q.get('local')); s('pe-q', q.get('qtd')); s('pe-m', 'Aumento de quadro'); const j = document.getElementById('pe-j'); if (j && !j.value) j.value = `Pedido pelo quadro planejado do NEXUM RH: ${q.get('qtd') || 1} vaga(s) de ${q.get('pedir')} em ${q.get('local') || 'loja'}.`; }, 200);
   history.replaceState(null, '', location.pathname); } catch(e){self.__eng&&__eng(e)} }, 800); setTimeout(() => clearInterval(t), 60000); } }
+</script>
+<script>
+/* =====================================================================
+   Recrutamento inteligente (15/12/2026)
+   1) Próximos passos no Painel: o que fazer agora para contratar, com o botão da ação
+   2) Entrevistas > Para agendar: quem está na etapa de entrevista e ainda não tem horário
+   3) Parecer da IA na avaliação da entrevista (a IA sugere, quem decide é o recrutador)
+   4) Vaga: anúncio escrito com a IA e roteiro de entrevista da vaga com a IA
+   5) Ranking com o motivo e nota no cartão do funil
+   A IA só recebe dados profissionais. Nada de saúde, religião, idade, gênero ou origem.
+   ===================================================================== */
+const IC17 = (d, t = 18) => `<svg viewBox="0 0 24 24" width="${t}" height="${t}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const IC_17 = {
+  ia: '<path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>',
+  cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  estrela: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.9z"/>',
+  msg: '<path d="M4 5h16v11H8l-4 4z"/>',
+  check: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>',
+  envio: '<path d="M4 12h12"/><path d="M12 6l6 6-6 6"/><path d="M20 4v16"/>',
+  megafone: '<path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15 9a4 4 0 0 1 0 6"/><path d="M18 6a8 8 0 0 1 0 12"/>',
+  doc: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
+  relogio: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  ok: '<path d="M5 12l4 4 10-10"/>'
+};
+const ic17 = (k, t) => IC17(IC_17[k] || '', t);
+const json17 = t => { const m = String(t || '').match(/\{[\s\S]*\}/); if (!m) throw new Error('A IA respondeu num formato inesperado. Tente de novo.'); return JSON.parse(m[0]); };
+const REGRA_IA17 = 'Avalie apenas o lado profissional. Ignore e não mencione nome, idade, gênero, estado civil, aparência, religião, origem, cor, endereço, saúde, deficiência, gravidez, filhos, orientação sexual ou opinião política (Lei 9.029/1995 e LGPD). Não invente fatos que não estejam no texto.';
+
+document.head.insertAdjacentHTML('beforeend', `<style>
+.cp17{border-color:#C9D4FF;background:linear-gradient(180deg,#F7F9FF,#fff 70%)}
+.cp17 h2{display:flex;align-items:center;gap:8px;margin:0}.cp17 h2 svg{color:var(--pri)}
+.cp17-l{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+.cp17-l li{display:flex;align-items:center;gap:12px;background:var(--sf);border:1px solid var(--line);border-radius:12px;padding:10px 12px;transition:border-color .15s,box-shadow .15s}
+.cp17-l li:hover{border-color:#B8C6F5;box-shadow:0 4px 14px rgba(20,32,61,.06)}
+.cp17-ic{flex:0 0 36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--pri-s);color:var(--pri)}
+.cp17-ic.w{background:var(--warn-s);color:var(--warn)}.cp17-ic.o{background:var(--ok-s);color:var(--ok)}
+.cp17-t{flex:1;min-width:0}.cp17-t b{display:block;font-size:14.5px}.cp17-t span{display:block;color:var(--mut);font-size:13px;margin-top:1px}
+.cp17-ok{display:flex;align-items:center;gap:8px;color:var(--ok);margin:8px 0 0}
+.ag17 li{flex-wrap:wrap}.ag17 .acts{display:flex;gap:6px;flex-wrap:wrap}
+.kc17{position:absolute;top:8px;right:8px;min-width:30px;height:22px;padding:0 7px;border-radius:999px;font-size:12px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;background:var(--line2);color:var(--mut)}
+.kc17.a{background:var(--ok-s);color:var(--ok)}.kc17.m{background:var(--warn-s);color:var(--warn)}
+.kcard{position:relative;transition:border-color .15s,box-shadow .15s,transform .15s}.kcard:hover{box-shadow:0 6px 18px rgba(20,32,61,.08);transform:translateY(-1px)}
+.kcard .kc-top{padding-right:36px}
+.rk-m{margin:4px 0 0;font-size:13px;color:var(--ink2,var(--mut));line-height:1.4}
+.rk-sug{display:inline-flex;align-items:center;gap:4px;margin-top:4px;font-size:12px;font-weight:700;color:var(--ok)}
+.iap17{margin:14px 0;border:1px solid #C9D4FF;background:#F7F9FF;border-radius:12px;padding:12px 14px}
+.iap17 .hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.iap17 .hd b{flex:1;display:flex;align-items:center;gap:6px}.iap17 .hd svg{color:var(--pri)}
+.iap17 p{margin:6px 0 0}.iap17 ul{margin:4px 0 0;padding-left:18px}
+.ia17-b{display:inline-flex;align-items:center;gap:6px}
+</style>`);
+
+/* ---------- 1) Próximos passos ---------- */
+const ent17Avaliada = e => { const av = ((privDe(e.appId).entrevistas || {})[e.id]) || {}; return !!av.media; };
+const ent17Futura = e => e.status === 'agendada' && new Date(e.inicio).getTime() + (e.duracao || 30) * 60000 > Date.now();
+const ent17Passou = e => ['agendada', 'realizada'].includes(e.status) && new Date(e.inicio).getTime() + (e.duracao || 30) * 60000 < Date.now();
+function paraAgendar17() {
+  return S.d.apps.filter(a => etapaV(a) === 'entrevista' && !a.anonimizado && !S.d.ent.some(e => e.appId === a.id && ent17Futura(e)))
+    .sort((a, b) => (a.atualizadoEm || a.criadoEm || '').localeCompare(b.atualizadoEm || b.criadoEm || ''));
+}
+function semIA17() { return S.d.apps.filter(a => ['inscrito', 'triagem', 'teste'].includes(etapaV(a)) && !a.anonimizado && !privDe(a.id).ia); }
+function proximosPassos17() {
+  const it = [], ed = ehEditor(), dias = s => s ? Math.max(0, diffD(new Date(s), new Date())) : 0;
+  const msgs = S.d.apps.filter(a => (a.mensagens || []).some(m => m.de === 'cand' && (!a.lidoRh || m.em > a.lidoRh)));
+  if (msgs.length) it.push({ ic: 'msg', t: msgs.length === 1 ? `${nomeVis(msgs[0])} mandou mensagem` : `${msgs.length} candidatos mandaram mensagem`, s: 'Responder rápido deixa o candidato no processo.', b: 'Ler', f: () => abrirCand(msgs[0].id, 'msg') });
+  S.d.ent.filter(e => ent17Passou(e) && !ent17Avaliada(e) && S.d.apps.some(a => a.id === e.appId && !final(a))).sort((a, b) => b.inicio.localeCompare(a.inicio)).slice(0, 3)
+    .forEach(e => it.push({ ic: 'check', cor: 'w', t: `Avaliar a entrevista de ${e.candNome}`, s: `${fdt(e.inicio)} · ${e.vagaTitulo}. Dê as notas e peça o parecer da IA.`, b: 'Avaliar', f: () => scorecard(e) }));
+  const pa = paraAgendar17(), conv = pa.filter(a => a.convite && !a.agendamento), sem = pa.filter(a => !(a.convite && !a.agendamento));
+  if (sem.length) it.push({ ic: 'cal', cor: 'w', t: sem.length === 1 ? `${nomeVis(sem[0])} espera o horário da entrevista` : `${sem.length} candidatos esperam o horário da entrevista`, s: 'Marque o horário ou mande os horários livres para a pessoa escolher.', b: 'Agendar', f: () => { S.entAba = 'agendar'; go('ent'); } });
+  const convVelho = conv.filter(a => dias(a.convite.em) >= 2);
+  if (convVelho.length) it.push({ ic: 'relogio', t: `${convVelho.length} convite${convVelho.length > 1 ? 's' : ''} de entrevista sem horário escolhido há 2 dias ou mais`, s: 'Vale lembrar a pessoa pelo WhatsApp.', b: 'Ver', f: () => { S.entAba = 'agendar'; go('ent'); } });
+  const sia = semIA17(); if (ed && iaOk() && sia.length) it.push({ ic: 'ia', t: `${sia.length} ${sia.length > 1 ? 'inscrições' : 'inscrição'} ainda sem análise da IA`, s: 'A IA lê o currículo e as respostas e dá a nota de aderência à vaga. A decisão continua sua.', b: 'Analisar com IA', id: 'cp17-ia' });
+  const dest = S.d.apps.filter(a => ['inscrito', 'triagem'].includes(etapaV(a)) && !a.anonimizado).map(a => ({ a, p: pontuar(a) })).filter(x => x.p.nota != null && x.p.nota >= 75 && !x.p.elim).sort((x, y) => y.p.nota - x.p.nota).slice(0, 2);
+  dest.forEach(x => it.push({ ic: 'estrela', cor: 'o', t: `${nomeVis(x.a)} tem nota ${x.p.nota} para ${vagaDe(x.a.vagaId).titulo || x.a.vagaTitulo || 'a vaga'}`, s: 'Sugestão: chamar para a próxima etapa. Confira a ficha antes de decidir.', b: 'Ver ficha', f: () => abrirCand(x.a.id) }));
+  const lim30 = new Date(Date.now() - 30 * 864e5).toISOString();
+  S.d.apps.filter(a => etapaV(a) === 'aprovado' && !a.enviadoRH && !a.exportadoEm && ((a.decisao || {}).em || '') >= lim30).slice(0, 2)
+    .forEach(a => it.push({ ic: 'envio', cor: 'o', t: `Mandar ${a.perfil.nome} para a admissão no NEXUM RH`, s: 'Os dados vão sem redigitar. A admissão aparece no NEXUM RH, em Admissão.', b: 'Enviar', f: () => enviarRH(a, true) }));
+  S.d.apps.filter(a => a.proposta && !a.propostaResp && etapaV(a) !== 'reprovado' && dias(a.proposta.em || a.atualizadoEm) >= 2).slice(0, 2)
+    .forEach(a => it.push({ ic: 'doc', t: `A proposta para ${a.perfil.nome} está sem resposta`, s: 'Pergunte se ficou alguma dúvida.', b: 'Ver ficha', f: () => abrirCand(a.id) }));
+  S.d.vagas.filter(v => v.status === 'aberta' && dias(v.criadoEm) >= 5 && !S.d.apps.some(a => a.vagaId === v.id)).slice(0, 2)
+    .forEach(v => it.push({ ic: 'megafone', t: `A vaga ${v.titulo} está sem inscritos há ${dias(v.criadoEm)} dias`, s: 'Divulgue o link no WhatsApp, no Instagram e no cartaz da loja.', b: 'Divulgar', f: () => mostrarLink(linkPortal(v.id), `Link da vaga ${v.titulo}`) }));
+  return it;
+}
+async function analisarLote17(lista, btn) {
+  const l = lista.slice(0, 25); let k = 0, ok = 0; btn.disabled = true;
+  for (const a of l) { btn.textContent = `Analisando ${++k} de ${l.length}…`;
+    try { const ia = await analisarIA(a); const p = privDe(a.id); p.ia = ia; if (!S.d.priv.includes(p)) S.d.priv.push(p); ok++; } catch (e) { toast(e.message, true); break; } }
+  toast(ok ? `${ok} análise${ok > 1 ? 's' : ''} da IA pronta${ok > 1 ? 's' : ''}.${lista.length > l.length ? ' Clique de novo para analisar o restante.' : ''}` : 'Nenhuma análise feita.', !ok); render();
+}
+function painelPassos17(el) {
+  if (!(ehEditor() || ehAdmin()) || $('#cp17', el)) return; const it = proximosPassos17();
+  const sec = document.createElement('section'); sec.className = 'panel cp17'; sec.id = 'cp17';
+  sec.innerHTML = `<div class="row" style="align-items:baseline"><h2>${ic17('ia', 19)}Próximos passos para contratar</h2><span class="sp"></span><span class="hint">${it.length ? `${it.length} ${it.length === 1 ? 'coisa' : 'coisas'} para fazer` : ''}</span></div>
+    ${it.length ? `<ul class="cp17-l">${it.slice(0, 7).map((x, i) => `<li><span class="cp17-ic ${x.cor || ''}">${ic17(x.ic)}</span><div class="cp17-t"><b>${esc(x.t)}</b><span>${esc(x.s)}</span></div><button class="btn ${i ? 'sec' : ''} sm" ${x.id ? `id="${x.id}"` : `data-cp17="${i}"`}>${esc(x.b)}</button></li>`).join('')}</ul>`
+      : `<p class="cp17-ok">${ic17('ok')}Tudo em dia: nenhuma entrevista para avaliar, ninguém esperando horário e nenhuma mensagem sem resposta.</p>`}`;
+  el.prepend(sec);
+  $$('[data-cp17]', sec).forEach(b => b.onclick = () => { const x = it[+b.dataset.cp17]; if (x && x.f) x.f(); });
+  const bi = $('#cp17-ia', sec); if (bi) bi.onclick = () => analisarLote17(semIA17(), bi);
+}
+{ const _vp17 = vPainel; vPainel = function (el) { const r = _vp17.apply(this, arguments); try { painelPassos17(el); } catch (e) { console.warn(e); } return r; }; }
+
+/* ---------- 2) Entrevistas > Para agendar ---------- */
+function vAgendar17(el) {
+  const tabs = $('.tabs', el); $$('.tabs button[data-a]', el).forEach(b => b.classList.toggle('on', b.dataset.a === 'agendar'));
+  let n = tabs ? tabs.nextSibling : null; while (n) { const x = n.nextSibling; n.remove(); n = x; }
+  const l = paraAgendar17(), livres = S.d.horarios.filter(h => h.livre && new Date(h.inicio).getTime() > Date.now() + 3600000).length;
+  el.insertAdjacentHTML('beforeend', `<div class="row" style="margin-bottom:14px"><span class="hint">Quem está na etapa de entrevista e ainda não tem horário marcado. ${livres ? `Você tem ${livres} horário${livres > 1 ? 's' : ''} livre${livres > 1 ? 's' : ''} para mandar.` : 'Libere horários em Horários livres para a pessoa escolher sozinha.'}</span></div>
+    ${l.length ? `<section class="panel"><ul class="list ag17">${l.map(a => { const p = pontuar(a), conv = a.convite && !a.agendamento;
+      return `<li><span class="av" style="--h:${hueNome(nomeVis(a))}" aria-hidden="true">${esc(iniciaisN(nomeVis(a)))}</span><div class="t"><div><b>${esc(nomeVis(a))}</b> · ${esc(vagaDe(a.vagaId).titulo || a.vagaTitulo || '')}${p.nota != null ? ` <span class="pill ${p.nota >= 70 ? 'ok' : ''}">nota ${p.nota}</span>` : ''}</div><div>${conv ? `Convite enviado em ${fd(a.convite.em)}: escolhendo o horário` : `Na etapa de entrevista desde ${fd(a.atualizadoEm || a.criadoEm)}`}</div></div>
+        <span class="acts">${ehEditor() ? `<button class="btn sm" data-ag17="${a.id}">Agendar</button><button class="btn sec sm" data-cv17="${a.id}">${conv ? 'Mandar de novo' : 'Mandar horários livres'}</button>` : ''}${conv && waLink(a.perfil.telefone, 'x') && !ocultar(a) ? `<a class="btn sec sm" target="_blank" rel="noopener" href="${esc(waLink(a.perfil.telefone, `Olá, ${primeiro(a.perfil.nome)}! Lembrando de escolher o horário da sua entrevista para a vaga de ${vagaDe(a.vagaId).titulo || a.vagaTitulo} no portal do candidato.`))}">Lembrar no WhatsApp</a>` : ''}<button class="btn ghost sm" data-ab17="${a.id}">Ficha</button></span></li>`; }).join('')}</ul></section>`
+      : '<div class="panel empty"><b>Ninguém esperando horário</b>Quando você mover alguém para a etapa de entrevista, a pessoa aparece aqui.</div>'}`);
+  $$('[data-ag17]', el).forEach(b => b.onclick = () => agendarEntrevista(S.d.apps.find(a => a.id === b.dataset.ag17)));
+  $$('[data-cv17]', el).forEach(b => b.onclick = () => convidarHorario(S.d.apps.find(a => a.id === b.dataset.cv17)));
+  $$('[data-ab17]', el).forEach(b => b.onclick = () => abrirCand(b.dataset.ab17, 'ent'));
+}
+{ const _ve17 = vEnt; vEnt = function (el, aba) {
+    const ab = aba || S.entAba || 'prox', minha = ab === 'agendar'; const r = _ve17.call(this, el, minha ? 'prox' : ab);
+    try { if (minha) S.entAba = 'agendar'; const tabs = $('.tabs', el); const n = paraAgendar17().length;
+      if (tabs && !$('[data-a="agendar"]', tabs)) { const b = document.createElement('button'); b.dataset.a = 'agendar'; b.innerHTML = `Para agendar${n ? ` <span class="pill ${n ? 'warn' : ''}" style="margin-left:4px">${n}</span>` : ''}`; const liv = $('[data-a="liv"]', tabs); (liv ? liv : tabs.lastChild).insertAdjacentElement(liv ? 'beforebegin' : 'afterend', b); b.onclick = () => vEnt(el, 'agendar'); }
+      if (minha) vAgendar17(el);
+      else if (ab === 'prox' && n && !$('.list', el)) { const vz = $('.panel.empty', el); if (vz) vz.insertAdjacentHTML('beforeend', `<div style="margin-top:12px"><button class="btn" id="ag17-ir">Ver ${n} ${n === 1 ? 'pessoa' : 'pessoas'} para agendar</button></div>`), $('#ag17-ir', el).onclick = () => vEnt(el, 'agendar'); }
+    } catch (e) { console.warn(e); } return r; }; }
+
+/* roteiro da vaga já vem escolhido ao agendar ou convidar */
+function rot17Vaga(a) { const v = vagaDe(a && a.vagaId); return v.roteiroId && questDe(v.roteiroId) ? v.roteiroId : ''; }
+{ const _ag17 = agendarEntrevista; agendarEntrevista = function (a, ent) { const r = _ag17.apply(this, arguments); try { const id = !ent && rot17Vaga(a), s = id && $('#ag-r'); if (s) s.value = id; } catch(e){self.__eng&&__eng(e)} return r; }; }
+{ const _cv17 = convidarHorario; convidarHorario = function (a) { const r = _cv17.apply(this, arguments); try { const id = rot17Vaga(a), s = id && $('#cv-r'); if (s) s.value = id; } catch(e){self.__eng&&__eng(e)} return r; }; }
+
+/* ---------- 3) Parecer da IA na avaliação da entrevista ---------- */
+function htmlParecer17(x) {
+  if (!x) return '';
+  const rec = { aprovar: ['ok', 'Sugere aprovar'], duvida: ['warn', 'Sugere avaliar melhor'], reprovar: ['bad', 'Sugere não seguir'] }[x.recomendacao] || ['', ''];
+  return `${rec[1] ? `<span class="pill ${rec[0]}">${rec[1]}</span>` : ''}<p>${esc(x.resumo)}</p>${(x.fortes || []).length ? `<p class="hint"><b>Pontos fortes:</b></p><ul class="hint">${x.fortes.map(f => `<li>${esc(f)}</li>`).join('')}</ul>` : ''}${(x.atencao || []).length ? `<p class="hint"><b>Pontos de atenção:</b></p><ul class="hint">${x.atencao.map(f => `<li>${esc(f)}</li>`).join('')}</ul>` : ''}${x.proximo ? `<p class="hint"><b>Próximo passo sugerido:</b> ${esc(x.proximo)}</p>` : ''}<p class="hint" style="margin-top:8px">Parecer de ${fdt(x.em)}. É um apoio: a decisão é sua.</p>`;
+}
+{ const _fs17 = formScorecard; formScorecard = function (ent, av) { const h = _fs17.apply(this, arguments); try {
+    const bloco = `<div class="iap17" data-iap17="${esc(ent.id)}"><div class="hd"><b>${ic17('ia', 17)}Parecer da IA</b>${ehEditor() && iaOk() ? `<button type="button" class="btn sec sm ia17-b" data-iapb17="${esc(ent.id)}">${(av || {}).iaParecer ? 'Pedir de novo' : 'Pedir parecer'}</button>` : ''}</div><div class="iap17-c">${(av || {}).iaParecer ? htmlParecer17(av.iaParecer) : '<p class="hint">Dê as notas e escreva as observações. A IA junta tudo com a triagem e sugere um parecer. Quem decide é você.</p>'}</div></div>`;
+    const i = h.lastIndexOf('<button class="btn" id="sc-ok"'); return i < 0 ? h + bloco : h.slice(0, i) + bloco + h.slice(i); } catch (e) { console.warn(e); return h; } }; }
+async function parecerIA17(ent, root) {
+  const a = S.d.apps.find(x => x.id === ent.appId) || { perfil: {} }, v = vagaDe(ent.vagaId || a.vagaId), pv = privDe(ent.appId), rot = questDe(ent.roteiroId);
+  const crit = CRITERIOS.map((c, i) => [c, +(($(`[name=cr${i}]:checked`, root) || {}).value || 0)]).filter(x => x[1]);
+  const obs = ($('#sc-o', root) || {}).value || '', recRh = ($('#sc-r', root) || {}).value || '';
+  let resp = {}; try { if (rot) resp = lerRespostas(rot.perguntas, root, 'r').r || {}; } catch(e){self.__eng&&__eng(e)}
+  const rr = rot ? rot.perguntas.map(q => { const x = resp[q.id]; if (x == null || x === '' || (Array.isArray(x) && !x.length)) return ''; const ops = q.tipo === 'simnao' ? ['Sim', 'Não'] : q.opcoes || []; const t = ['unica', 'simnao'].includes(q.tipo) ? ops[x] : q.tipo === 'varias' ? (x || []).map(i => ops[i]).join(', ') : String(x); return `- ${q.texto}: ${String(t || '').slice(0, 600)}`; }).filter(Boolean).join('\n') : '';
+  if (!crit.length && !obs.trim() && !rr) throw new Error('Dê pelo menos uma nota ou escreva uma observação antes de pedir o parecer.');
+  const n = notas(a), tri = pv.ia ? `Aderência da triagem pela IA: ${pv.ia.aderencia}/10. ${pv.ia.resumo}` : 'Sem análise de triagem.';
+  const sis = `Você apoia o recrutador de uma rede de lojas de varejo no Brasil a fechar o parecer de uma entrevista de emprego. ${REGRA_IA17} Use só as notas, observações e respostas registradas pelo entrevistador e os dados da triagem. Não reprove nem aprove por conta própria: sugira. Responda SOMENTE com JSON {"resumo":"2 ou 3 frases","fortes":["até 3"],"atencao":["até 3"],"recomendacao":"aprovar|duvida|reprovar","proximo":"1 frase com o próximo passo sugerido"}. Em português do Brasil, frases simples.`;
+  const txt = `VAGA: ${v.titulo || ent.vagaTitulo}\nDescrição: ${String(v.descricao || '-').slice(0, 1500)}\nRequisitos: ${String(v.requisitos || '-').slice(0, 800)}\n\nTRIAGEM: ${tri}${n.tri && n.tri.pct != null ? `\nPerguntas da inscrição: ${n.tri.pct}%` : ''}${(n.testes || []).filter(t => t.pct != null).map(t => `\nTeste ${t.t.titulo}: ${t.pct}%`).join('')}\n\nNOTAS DA ENTREVISTA (1 a 5):\n${crit.map(x => `- ${x[0]}: ${x[1]}`).join('\n') || '-'}\n\nOBSERVAÇÕES DO ENTREVISTADOR:\n${obs.slice(0, 2500) || '-'}\n\nRESPOSTAS ANOTADAS NO ROTEIRO:\n${rr || '-'}\n\nRecomendação que o entrevistador marcou até agora: ${recRh || '-'}`;
+  const j = json17(await groq([{ role: 'system', content: sis }, { role: 'user', content: txt }]));
+  const x = { resumo: String(j.resumo || '').slice(0, 600), fortes: (j.fortes || []).slice(0, 3).map(s => String(s).slice(0, 200)), atencao: (j.atencao || []).slice(0, 3).map(s => String(s).slice(0, 200)), recomendacao: ['aprovar', 'duvida', 'reprovar'].includes(j.recomendacao) ? j.recomendacao : 'duvida', proximo: String(j.proximo || '').slice(0, 240), em: agora(), por: S.me.nome };
+  await sub(S.eid, 'priv').doc(ent.appId).set({ entrevistas: { [ent.id]: { iaParecer: x } } }, { merge: true });
+  const p = privDe(ent.appId); p.entrevistas = p.entrevistas || {}; p.entrevistas[ent.id] = { ...(p.entrevistas[ent.id] || {}), iaParecer: x }; if (!S.d.priv.includes(p)) S.d.priv.push(p);
+  log(`Pediu o parecer da IA da entrevista de ${ent.candNome}`); return x;
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest && e.target.closest('[data-iapb17]'); if (!b) return; e.preventDefault();
+  const ent = S.d.ent.find(x => x.id === b.dataset.iapb17); if (!ent) return; const box = b.closest('[data-iap17]'), root = b.closest('.modal') || b.closest('.sala') || document;
+  const t0 = b.textContent; b.disabled = true; b.textContent = 'A IA está lendo…';
+  try { const x = await parecerIA17(ent, root); $('.iap17-c', box).innerHTML = htmlParecer17(x); b.textContent = 'Pedir de novo'; toast('Parecer da IA pronto. A decisão continua sua.'); }
+  catch (er) { b.textContent = t0; toast(er.message || 'A IA não respondeu.', true); } finally { b.disabled = false; }
+});
+
+/* ---------- 4) Vaga: anúncio com a IA e roteiro de entrevista com a IA ---------- */
+async function anuncioIA17(d) {
+  const sis = `Você escreve anúncios de vaga para lojas de varejo no Brasil (rede de lojas de celulares e acessórios). Escreva em português do Brasil, claro, convidativo e honesto, sem exageros. ${REGRA_IA17} Nunca peça idade, sexo, estado civil, foto, aparência, religião, "boa aparência" ou qualquer requisito discriminatório. Não invente salário nem benefícios que não foram informados. Responda SOMENTE com JSON {"descricao":"o que a pessoa vai fazer no dia a dia, 4 a 6 linhas, com marcadores • no início de cada linha","requisitos":"3 a 5 linhas com • no início, separando o que é obrigatório do que é diferencial","beneficios":"benefícios em uma linha, só se foram informados; senão vazio"}.`;
+  const txt = `Cargo: ${d.titulo}\nÁrea: ${d.area || '-'}\nLocal: ${d.local || '-'}\nModalidade: ${d.modalidade || '-'}\nContrato: ${d.contrato || '-'}\nSalário: ${d.salario || 'não informado'}\nBenefícios informados: ${d.beneficios || 'nenhum'}\nEmpresa: ${S.emp.nome || '-'}\nO que já foi escrito (melhore, sem perder as informações): ${String(d.descricao || '').slice(0, 1500) || '-'} | Requisitos já escritos: ${String(d.requisitos || '').slice(0, 800) || '-'}`;
+  const j = json17(await groq([{ role: 'system', content: sis }, { role: 'user', content: txt }]));
+  return { descricao: String(j.descricao || '').slice(0, 2500), requisitos: String(j.requisitos || '').slice(0, 1500), beneficios: String(j.beneficios || '').slice(0, 300) };
+}
+{ const _fv17 = formVaga; formVaga = function (v) { const r = _fv17.apply(this, arguments); try {
+    const m = $('#modal-root .modal'), lb = m && $('label[for="v-d"]', m); if (!lb || !ehEditor() || !iaOk() || $('#v-ia17', m)) return r;
+    lb.style.display = 'flex'; lb.style.alignItems = 'center'; lb.style.gap = '8px'; lb.insertAdjacentHTML('beforeend', `<span class="sp" style="flex:1"></span><button type="button" class="btn ghost sm ia17-b" id="v-ia17">${ic17('ia', 16)}Escrever com IA</button>`);
+    $('#v-ia17', m).onclick = async ev => { ev.preventDefault(); const b = ev.currentTarget, g = id => ($(id, m) || {}).value || '', titulo = g('#v-t').trim(); if (titulo.length < 3) return toast('Escreva o título da vaga primeiro.', true);
+      b.disabled = true; const t0 = b.innerHTML; b.textContent = 'Escrevendo…';
+      try { const x = await anuncioIA17({ titulo, area: g('#v-a'), local: g('#v-l'), modalidade: g('#v-m'), contrato: g('#v-c'), salario: g('#v-s'), beneficios: g('#v-b'), descricao: g('#v-d'), requisitos: g('#v-r') });
+        if (x.descricao) $('#v-d', m).value = x.descricao; if (x.requisitos) $('#v-r', m).value = x.requisitos; if (x.beneficios && !g('#v-b').trim()) $('#v-b', m).value = x.beneficios;
+        toast('Anúncio pronto. Revise antes de salvar.'); } catch (er) { toast(er.message || 'A IA não respondeu.', true); } finally { b.disabled = false; b.innerHTML = t0; } };
+  } catch (e) { console.warn(e); } return r; }; }
+async function roteiroIA17(v) {
+  if (!v || !v.id) return; if (!iaOk()) return toast('A IA não está disponível agora.', true);
+  const sis = `Você monta roteiros de entrevista de emprego para lojas de varejo no Brasil. ${REGRA_IA17} Nunca pergunte sobre filhos, gravidez, religião, saúde, idade, estado civil ou planos pessoais. Faça perguntas abertas e situacionais (como a pessoa agiu ou agiria), ligadas às atividades e requisitos da vaga. Responda SOMENTE com JSON {"perguntas":[{"tipo":"longa","texto":"..."}]} com 8 perguntas: 5 do tipo "longa" (situações e experiência), 1 do tipo "curta" (disponibilidade para começar), 2 do tipo "escala" para o entrevistador avaliar de 1 a 5 (ex.: clareza na comunicação). Português do Brasil, frases curtas.`;
+  const txt = `Cargo: ${v.titulo}\nÁrea: ${v.area || '-'}\nContrato: ${v.contrato || '-'}\nDescrição: ${String(v.descricao || '-').slice(0, 1500)}\nRequisitos: ${String(v.requisitos || '-').slice(0, 800)}`;
+  const j = json17(await groq([{ role: 'system', content: sis }, { role: 'user', content: txt }]));
+  const ps = (j.perguntas || []).filter(p => p && p.texto).slice(0, 10).map(p => ({ id: uid(6), tipo: ['longa', 'curta', 'escala'].includes(p.tipo) ? p.tipo : 'longa', texto: String(p.texto).slice(0, 300), obrig: false, opcoes: [], corretas: [] }));
+  if (ps.length < 3) throw new Error('A IA não montou o roteiro. Tente de novo.');
+  const d = { titulo: `Roteiro: ${v.titulo}`.slice(0, 120), finalidade: 'roteiro', instrucoes: 'Roteiro montado pela IA a partir da vaga. Ajuste como quiser.', tempoMin: 0, notaMin: 0, perguntas: ps, vagaId: v.id, criadoEm: agora(), por: S.me.nome };
+  const r = await sub(S.eid, 'quest').add(d); await sub(S.eid, 'vagas').doc(v.id).update({ roteiroId: r.id, atualizadoEm: agora() });
+  log(`Criou com a IA o roteiro de entrevista da vaga ${v.titulo}`); return { id: r.id, ...d };
+}
+function abrirRoteiro17(v) {
+  const atual = v.roteiroId && questDe(v.roteiroId);
+  modal(`Roteiro de entrevista · ${v.titulo}`, `${atual ? `<p style="margin-top:0">Esta vaga usa o roteiro <b>${esc(atual.titulo)}</b> (${atual.perguntas.length} perguntas). Ele já vem escolhido quando você agenda ou convida alguém desta vaga.</p>` : '<p style="margin-top:0">A IA lê a descrição e os requisitos da vaga e monta 8 perguntas para a entrevista: situações do dia a dia, experiência e disponibilidade. O roteiro fica em Questionários para você ajustar.</p>'}
+    <p class="hint">As perguntas evitam assuntos pessoais (filhos, religião, saúde, idade, estado civil), como pede a Lei 9.029/1995.</p><div id="rt17-r"></div>`,
+    { foot: `<button class="btn sec" data-close>Fechar</button><button class="btn ia17-b" id="rt17-go">${ic17('ia', 16)}${atual ? 'Montar outro com a IA' : 'Montar com a IA'}</button>`, onMount: m => {
+      $('#rt17-go', m).onclick = async () => { const b = $('#rt17-go', m); b.disabled = true; b.textContent = 'Montando…';
+        try { const q = await roteiroIA17(v); $('#rt17-r', m).innerHTML = `<div class="iap17"><b>${esc(q.titulo)}</b><ol style="margin:6px 0 0;padding-left:20px">${q.perguntas.map(p => `<li>${esc(p.texto)}${p.tipo === 'escala' ? ' <span class="hint">(nota de 1 a 5)</span>' : ''}</li>`).join('')}</ol></div>`; b.textContent = 'Pronto'; toast('Roteiro criado e ligado à vaga.'); }
+        catch (er) { b.disabled = false; b.innerHTML = `${ic17('ia', 16)}Montar com a IA`; toast(er.message || 'A IA não respondeu.', true); } }; } });
+}
+{ const _vl17 = vVagasLista; vVagasLista = function (el) { const r = _vl17.apply(this, arguments); try { if (!ehEditor()) return r;
+    $$('.mn-l', el).forEach(l => { const ed = $('[data-ve]', l) || $('[data-vl]', l); const vid = ed && (ed.dataset.ve || ed.dataset.vl); if (!vid || $('[data-rt17]', l)) return; l.insertAdjacentHTML('beforeend', `<button class="btn ghost sm" data-rt17="${esc(vid)}">Roteiro de entrevista com IA</button>`); });
+  } catch (e) { console.warn(e); } return r; }; }
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-rt17]'); if (b) { const v = vagaDe(b.dataset.rt17); if (v.id) abrirRoteiro17(v); } });
+
+/* ---------- 5) Nota no cartão do funil ---------- */
+{ const _cc17 = cardCand; cardCand = function (a) { const h = _cc17.apply(this, arguments); try { if (final(a)) return h; const p = pontuar(a); if (p.nota == null) return h; const i = h.indexOf('>');
+    return h.slice(0, i + 1) + `<span class="kc17 ${p.nota >= 75 ? 'a' : p.nota >= 50 ? 'm' : ''}" title="Nota geral ${p.nota} de 100: junta ${p.comp.map(c => c[0].toLowerCase()).join(', ')}. É um apoio: a decisão é sua.">${p.nota}</span>` + h.slice(i + 1); } catch (e) { console.warn(e); return h; } }; }
 </script>
 </body></html>
