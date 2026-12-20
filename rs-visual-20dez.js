@@ -39,12 +39,13 @@
   /* ---------- 5 áreas ---------- */
   const AREAS = [
     { k: 'painel', t: 'Painel', v: ['painel'], ic: () => ICONES.painel, d: 'Prioridades, prazos e a agenda do dia.' },
+    { k: 'nexum', t: 'Pedidos', v: ['nxped'], ic: () => ICONES.nxped || IC.lista, d: 'Pedidos de seleção terceirizada da NEXUM (só na área da NEXUM).' },
     { k: 'vagas', t: 'Vagas', v: ['vagas', 'clientes'], ic: () => ICONES.vagas, d: 'Vagas, pedidos das lojas, empresas clientes e divulgação.' },
     { k: 'cands', t: 'Candidatos', v: ['cands', 'lista20', 'banco', 'ind'], ic: () => ICONES.cands, d: 'Funil, lista com filtros, banco de talentos e indicações.' },
     { k: 'aval', t: 'Avaliações', v: ['ent', 'quest'], ic: () => IC.aval, d: 'Entrevistas, calendário e questionários.' },
     { k: 'gestao', t: 'Gestão', v: ['relat', 'trein', 'equipe', 'config'], ic: () => IC.gestao, d: 'Relatórios, equipe, treinamento e configurações.' }
   ];
-  const ABA = { painel: 'Visão geral', vagas: 'Vagas', clientes: 'Seleção para clientes', cands: 'Funil', lista20: 'Lista', banco: 'Banco de talentos', ind: 'Indicações', ent: 'Entrevistas', quest: 'Questionários', relat: 'Relatórios', trein: 'Treinamento', equipe: 'Equipe', config: 'Configurações' };
+  const ABA = { painel: 'Visão geral', nxped: 'Pedidos da NEXUM', vagas: 'Vagas', clientes: 'Seleção para clientes', cands: 'Funil', lista20: 'Lista', banco: 'Banco de talentos', ind: 'Indicações', ent: 'Entrevistas', quest: 'Questionários', relat: 'Relatórios', trein: 'Treinamento', equipe: 'Equipe', config: 'Configurações' };
   const areaDe = v => AREAS.find(a => a.v.includes(v));
   let VIS = new Set();
   const visiveis = a => a.v.filter(v => VIS.has(v));
