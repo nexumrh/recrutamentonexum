@@ -2031,7 +2031,7 @@ function supAbrir(prot) {
 async function supNovo(ass) {
   if (!await supConectar()) return; const prot = supProt(), A = ass && typeof SUP_ASS17 !== 'undefined' ? SUP_ASS17[ass] : null; if (A) supAssSet17(prot, ass);
   const d = { protocolo: prot, origem: 'recrutamento', tid: S.eid || '', empresa: (S.emp && S.emp.nome) || '', uid: SUP.uid, rsUid: (S.user && S.user.uid) || '', nome: (S.me && S.me.nome) || '', email: (S.user && S.user.email) || '', status: 'bot', criadoEm: new Date().toISOString(), atualizadoEm: new Date().toISOString(), naoLidoDono: false, naoLidoRh: false,
-    msgs: [supMsg('bot', `Olá, ${String((S.me && S.me.nome) || '').split(' ')[0] || 'tudo bem'}! Seja bem-vindo(a) ao suporte do NEXUM Recrutamento e Seleção.\nSeu protocolo é ${prot}.\n\nEu sou a OLY, a assistente virtual do Recrutamento: pode perguntar qualquer dúvida sobre o sistema ou escolher um assunto no menu. Se preferir falar com uma pessoa, toque em "Falar com atendente".`), ...(A ? [supMsg('bot', supAssAbre17(A))] : [])] };
+    msgs: [supMsg('bot', `Olá, ${String((S.me && S.me.nome) || '').split(' ')[0] || 'tudo bem'}! Seja bem-vindo(a) ao suporte do NEXUM Recrutamento e Seleção.\nSeu protocolo é ${prot}.\n\nEu sou a OLY, a assistente virtual do Recrutamento: pode perguntar qualquer dúvida sobre o sistema ou escolher um assunto no menu. Se eu não entender a sua dúvida, eu mesma chamo um atendente.`), ...(A ? [supMsg('bot', supAssAbre17(A))] : [])] };
   try { await SUP.db.doc(`suporte/${prot}`).set(d); SUP.lista = [...SUP.lista.filter(x => x.protocolo !== prot), d]; supAbrir(prot); setTimeout(() => $('#sp-t') && $('#sp-t').focus(), 50); } catch (e) { toast('Não foi possível abrir o atendimento: ' + msgErro(e), true); }
 }
 async function supEnviar() {
@@ -4452,4 +4452,5 @@ function partesRS(pub) {
 <script src="nx-equipe-20dez.js?v=20261220a"></script>
 <script src="oly-triagem-20dez.js?v=20261220a"></script>
 <script src="adm-digital-rec-20dez.js?v=20261220a"></script>
+<script src="rs-suporte-atendente-20dez.js?v=20261220a"></script>
 </body></html>
