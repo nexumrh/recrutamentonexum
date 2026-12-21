@@ -197,7 +197,7 @@ body:has(.sala.sl21) #sup-b,body:has(.sala.sl21) #sup-w,body:has(.sala.sl21) .su
       </div>
       <div class="sl-body"><div class="palco">${grupo ? `<div class="vids grupo"><div class="grade" id="v-grade"></div><div class="est" id="v-est"></div><div class="sl-espera"><div><div class="av" style="--h:${h}">${avTxt}</div><b>Aguardando as outras pessoas</b><span>A conversa começa assim que alguém entrar.</span></div></div></div>`
         : `<div class="vids"><video id="v-remoto" autoplay playsinline></video><div class="sl-espera"><div><div class="av" style="--h:${h}">${avTxt}</div><b>Aguardando ${E(nomeOutro || 'a outra pessoa')} entrar</b><span>A outra pessoa já vê que você está na sala.</span></div></div><video id="v-local" autoplay playsinline muted></video><span class="sl-eu-nome">${E(eu || 'Você')}</span><div class="est" id="v-est"></div></div>`}</div>
-        <aside class="lado" aria-label="Painel">${abas ? `<div class="sl-lh"><b>${E(nomeOutro || 'Entrevista')}</b><button class="sl-lx" data-fl aria-label="Fechar painel">${IC.x}</button></div><div class="sl-tabs" role="tablist">${abas.map((a, i) => `<button role="tab" data-ta="${a.k}" class="${i ? '' : 'on'}" aria-selected="${!i}">${E(a.t)}</button>`).join('')}</div>${abas.map((a, i) => `<div class="sl-pane" data-pa="${a.k}" ${i ? 'hidden' : ''}>${a.html}</div>`).join('')}`
+        <aside class="lado" aria-label="Painel">${abas ? `<div class="sl-lh"><b>${E(generico ? 'Painel da entrevista' : (nomeOutro || 'Entrevista'))}</b><button class="sl-lx" data-fl aria-label="Fechar painel">${IC.x}</button></div><div class="sl-tabs" role="tablist">${abas.map((a, i) => `<button role="tab" data-ta="${a.k}" class="${i ? '' : 'on'}" aria-selected="${!i}">${E(a.t)}</button>`).join('')}</div>${abas.map((a, i) => `<div class="sl-pane" data-pa="${a.k}" ${i ? 'hidden' : ''}>${a.html}</div>`).join('')}`
           : `<div class="sl-lh"><b>Informações</b><button class="sl-lx" data-fl aria-label="Fechar painel">${IC.x}</button></div><div class="sl-pane">${lado || ''}</div>`}</aside></div>
       <div class="sl-ctrl"><div class="sl-side"><span class="sl-chip" id="sl-pp">${IC.pessoas}<span id="sl-n">1</span></span></div>
         <button class="sl-b" id="v-mic" aria-pressed="true" aria-label="Desligar microfone">${IC.mic}<span class="tip">Microfone</span></button>
@@ -306,6 +306,27 @@ body:has(.sala.sl21) #sup-b,body:has(.sala.sl21) #sup-w,body:has(.sala.sl21) .su
   };
   try { abrirSala = window.abrirSala; abrirSalaGrupo = window.abrirSalaGrupo; } catch (e) { }
 
+
+  /* ---------- lado do candidato: entrevista em grupo usa a sala em grupo ---------- */
+  if (typeof P !== 'undefined' && typeof salaGuest === 'function' && typeof iniciarTranscricao === 'function') {
+    window.salaGuest = function (e) {
+      if (!e) return; const ref = sub(EID, 'salas').doc(e.salaId), grupo = (e.entrevistadores || []).length > 1 || !!e.grupoId; let rec = null, un = null;
+      const outros = (e.grupo || []).filter(x => x.appId !== e.appId).map(x => primeiro(x.nome));
+      const lado = `<h2 style="margin-bottom:6px">Entrevista para ${E(e.vagaTitulo)}</h2><p class="hint" style="margin-top:0">${E(P.emp.nome || '')}${e.grupoId ? ` · entrevista em grupo${outros.length ? ` com ${E(outros.join(', '))}` : ''}` : grupo ? ` · ${e.entrevistadores.length} entrevistadores` : ''}</p><h3 style="margin:14px 0 6px">Dicas</h3><ul style="padding-left:18px;line-height:1.7;margin:0"><li>Fique num lugar silencioso e com luz de frente.</li><li>Use fone de ouvido, se tiver.</li><li>Deixe o celular apoiado, na altura dos olhos.</li>${e.grupoId ? '<li>Espere a sua vez de falar e escute os colegas.</li>' : ''}<li>Se a imagem não aparecer em 1 minuto, use o link alternativo em Mais opções.</li></ul><div id="tr-av" class="hint" style="margin-top:14px"></div>`;
+      const aoSair = () => { if (un) un(); if (rec) rec.parar(); };
+      const base = { ref, titulo: `Entrevista: ${e.vagaTitulo}`, sub: P.emp.nome || '', linkAlt: `https://meet.jit.si/nexum-${e.salaId}`, lado, aoSair, eu: P.perfil.nome || 'Você' };
+      const s = grupo ? window.abrirSalaGrupo({ ...base, eu: P.user.uid, nome: P.perfil.nome || 'Candidato', papel: 'candidato', nomeOutro: e.grupoId ? 'os outros participantes' : 'os entrevistadores' }) : window.abrirSala({ ...base, papel: 'guest' });
+      let perguntou = false; un = ref.onSnapshot(sn => { const d = sn.data() || {}; if (d.transcrever && d.consentTranscr == null && !perguntou && !e.grupoId) { perguntou = true;
+          const av = document.createElement('div'); av.className = 'aviso'; av.style.cssText = 'position:absolute;left:16px;right:16px;top:16px;z-index:5;color:var(--ink);background:#fff;padding:14px;border-radius:12px';
+          av.innerHTML = `<b>O entrevistador pediu para transcrever a conversa</b><p style="margin:6px 0">O texto ajuda na avaliação e fica só com a empresa. ${temTranscricao() ? 'No Chrome, o áudio passa pelo serviço de voz do Google.' : 'Seu navegador não transcreve, mas o do entrevistador pode.'}</p><div class="row"><button class="btn ok sm" id="tr-sim">Autorizo</button><button class="btn sec sm" id="tr-nao">Não autorizo</button></div>`;
+          $('.vids', s.el).appendChild(av);
+          $('#tr-sim', av).onclick = async () => { av.remove(); await ref.update({ consentTranscr: agora() }).catch(() => { }); rec = iniciarTranscricao(ref, primeiro(P.perfil.nome) || 'Candidato'); const t = $('#tr-av', s.el); if (t) t.textContent = 'Transcrição autorizada por você.'; };
+          $('#tr-nao', av).onclick = async () => { av.remove(); await ref.update({ consentTranscr: 'negado' }).catch(() => { }); const t = $('#tr-av', s.el); if (t) t.textContent = 'Você não autorizou a transcrição.'; }; } }, () => { });
+      return s;
+    };
+    try { salaGuest = window.salaGuest; } catch (e) { }
+  }
+
   /* ---------- lado do entrevistador (só no sistema do recrutador) ---------- */
   if (typeof S === 'undefined' || typeof salaHost !== 'function' || typeof formScorecard !== 'function') return;
   const fmtN = n => String(n).replace('.', ',');
@@ -331,21 +352,29 @@ body:has(.sala.sl21) #sup-b,body:has(.sala.sl21) #sup-w,body:has(.sala.sl21) .su
     return [{ k: 'cand', t: 'Candidato', html: cand }, { k: 'perg', t: 'Roteiro', html: perg }, { k: 'aval', t: 'Avaliação', html: aval }, { k: 'notas', t: 'Notas', html: notasH }, { k: 'tr', t: 'Transcrição', html: '<div id="sl-trbox"></div>' }];
   }
   window.salaHost = function (ent) {
-    if (!ent) return; const pv = privDe(ent.appId), av = (pv.entrevistas || {})[ent.id] || {}, a = S.d.apps.find(x => x.id === ent.appId) || { perfil: {} }, ref = sub(S.eid, 'salas').doc(ent.salaId), grupo = (ent.entrevistadores || []).length > 1;
+    if (!ent) return; const pv = privDe(ent.appId), av = (pv.entrevistas || {})[ent.id] || {}, a = S.d.apps.find(x => x.id === ent.appId) || { perfil: {} }, ref = sub(S.eid, 'salas').doc(ent.salaId), grupo = (ent.entrevistadores || []).length > 1 || !!ent.grupoId, entsG = ent.grupoId ? S.d.ent.filter(x => x.grupoId === ent.grupoId) : [ent];
     const abas = abasHost(ent, a, av, pv), quando = ent.inicio ? `${fdt(ent.inicio)}${ent.duracao ? ` · ${ent.duracao} min` : ''}` : '';
     let parar = null; const aoSair = () => { if (parar) parar(); ref.set({ hostOn: false }, { merge: true }).catch(() => { }); if (S.pend) { S.pend = false; render(); } };
-    const base = { ref, papel: grupo ? 'rh' : 'host', titulo: `Entrevista com ${ent.candNome}`, sub: [ent.vagaTitulo, quando].filter(Boolean).join(' · '), nomeOutro: ent.candNome, linkAlt: `https://meet.jit.si/nexum-${ent.salaId}`, abas, aoSair };
+    const base = { ref, papel: grupo ? 'rh' : 'host', titulo: ent.grupoId ? `Entrevista em grupo · ${entsG.length} candidatos` : `Entrevista com ${ent.candNome}`, sub: [ent.vagaTitulo, quando].filter(Boolean).join(' · '), nomeOutro: ent.grupoId ? 'os candidatos' : ent.candNome, linkAlt: `https://meet.jit.si/nexum-${ent.salaId}`, abas, aoSair };
     const s = grupo ? abrirSalaGrupo({ ...base, eu: S.user.uid, nome: S.me.nome }) : abrirSala({ ...base, eu: S.me.nome });
     ref.set({ hostOn: true, hostEm: agora(), hostNome: S.me.nome }, { merge: true }).catch(() => { });
     const el = s.el;
     /* avaliação: média ao vivo e recomendação em botões */
-    const media = () => { const v = CRITERIOS.map((_, i) => +(($(`[name=cr${i}]:checked`, el) || {}).value || 0)).filter(Boolean); $('#sl-media', el).textContent = v.length ? fmtN(Math.round(v.reduce((x, y) => x + y, 0) / v.length * 10) / 10) : '—'; };
-    $$('[name^=cr]', el).forEach(i => i.addEventListener('change', media)); media();
-    $$('.sl-rec button', el).forEach(b => b.onclick = () => { $$('.sl-rec button', el).forEach(x => x.classList.toggle('on', x === b)); $('#sc-r', el).value = b.dataset.r; });
-    $('#sc-ok', el).onclick = () => salvarScorecard(ent, el);
+    let atual = ent;
+    const ligarAval = () => { const media = () => { const v = CRITERIOS.map((_, i) => +(($(`[name=cr${i}]:checked`, el) || {}).value || 0)).filter(Boolean); $('#sl-media', el).textContent = v.length ? fmtN(Math.round(v.reduce((x, y) => x + y, 0) / v.length * 10) / 10) : '—'; };
+      $$('[name^=cr]', el).forEach(i => i.addEventListener('change', media)); media();
+      $$('.sl-rec button', el).forEach(b => b.onclick = () => { $$('.sl-rec button', el).forEach(x => x.classList.toggle('on', x === b)); $('#sc-r', el).value = b.dataset.r; });
+      $('#sc-ok', el).onclick = () => salvarScorecard(atual, el); };
+    ligarAval();
+    if (entsG.length > 1) { const sel = `<div class="sl-gsel" style="position:sticky;top:0;z-index:2;display:flex;gap:8px;align-items:center;margin-bottom:12px;background:#F5F8FF;border:1px solid #D6E2FF;border-radius:12px;padding:8px 10px"><b style="font-size:13px;white-space:nowrap">Avaliando</b><select class="inp sl-gs" aria-label="Candidato que está sendo avaliado" style="flex:1;min-height:34px">${entsG.map(x => `<option value="${x.id}">${E(x.candNome)}</option>`).join('')}</select></div>`;
+      const pinta = id => { atual = entsG.find(x => x.id === id) || ent; const ax = S.d.apps.find(x => x.id === atual.appId) || { perfil: {} }, px = privDe(atual.appId), avx = (px.entrevistas || {})[atual.id] || {}, ab = abasHost(atual, ax, avx, px);
+        ['perg', 'aval'].forEach(k => { const pane = $(`[data-pa="${k}"]`, el); if (pane) pane.innerHTML = sel + ab.find(x => x.k === k).html; });
+        const cp = $('[data-pa="cand"]', el); if (cp) cp.innerHTML = `<p class="hint" style="margin-top:0">Entrevista em grupo com ${entsG.length} candidatos. Escolha em Avaliação quem você está avaliando.</p>` + entsG.map(x => { const ax2 = S.d.apps.find(y => y.id === x.appId) || { perfil: {} }; return abasHost(x, ax2, {}, privDe(x.appId))[0].html; }).join('<hr style="border:0;border-top:1px solid #EAECF0;margin:16px 0">');
+        $$(".sl-gs", el).forEach(s2 => { s2.value = atual.id; s2.onchange = () => pinta(s2.value); }); ligarAval(); };
+      pinta(ent.id); }
     /* anotações: salvam sozinhas na ficha (priv), só a equipe vê */
     const nt = $('#sl-nt', el), nts = $('#sl-nts', el); let tmo = 0, t0 = Date.now();
-    const salvarNt = async () => { try { await sub(S.eid, 'priv').doc(ent.appId).set({ notasSala: { [ent.id]: { t: nt.value, por: S.me.nome, em: agora() } } }, { merge: true }); nts.textContent = `Salvo às ${fhm(agora())}`; } catch (e) { nts.textContent = 'Não foi possível salvar. Copie o texto antes de sair.'; } };
+    const salvarNt = async () => { try { for (const x of entsG) await sub(S.eid, 'priv').doc(x.appId).set({ notasSala: { [x.id]: { t: nt.value, por: S.me.nome, em: agora() } } }, { merge: true }); nts.textContent = `Salvo às ${fhm(agora())}`; } catch (e) { nts.textContent = 'Não foi possível salvar. Copie o texto antes de sair.'; } };
     nt.oninput = () => { nts.textContent = 'Salvando…'; clearTimeout(tmo); tmo = setTimeout(salvarNt, 900); };
     $('#sl-mk', el).onclick = () => { const tx = $('#sl-tm', el), m = tx && tx.textContent !== '00:00' ? tx.textContent : (() => { const d = Math.floor((Date.now() - t0) / 1000); return `${String(Math.floor(d / 60)).padStart(2, '0')}:${String(d % 60).padStart(2, '0')}`; })(); nt.value += `${nt.value && !nt.value.endsWith('\n') ? '\n' : ''}[${m}] `; nt.focus(); nt.dispatchEvent(new Event('input')); };
     /* transcrição: o mesmo painel de antes, dentro da aba */

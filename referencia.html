@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Referência profissional · NEXUM Recrutamento</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,'Segoe UI',sans-serif;background:#F6F7F9;color:#101828;-webkit-font-smoothing:antialiased}
+.top{background:#0B1530;color:#fff;padding:18px 20px}.top b{font-size:15px;letter-spacing:.04em}.top span{display:block;color:#AEB8CC;font-size:13px;margin-top:2px}
+main{max-width:620px;margin:0 auto;padding:22px 16px 48px}
+.card{background:#fff;border:1px solid #E4E7EC;border-radius:14px;padding:20px;box-shadow:0 1px 2px rgba(16,24,40,.05)}
+h1{font-size:21px;margin:0 0 6px;letter-spacing:-.01em}p{line-height:1.55}.hint{color:#667085;font-size:13.5px}
+label{display:block;font-weight:500;font-size:14px;margin:16px 0 6px}
+textarea,select,input{width:100%;font:15px Inter,system-ui,sans-serif;border:1px solid #D0D5DD;border-radius:10px;padding:10px 12px;color:#101828;background:#fff}
+textarea{min-height:76px;resize:vertical}textarea:focus,select:focus,input:focus{outline:0;border-color:#1A5CFF;box-shadow:0 0 0 3px rgba(26,92,255,.14)}
+button{width:100%;height:48px;border:0;border-radius:12px;background:#1A5CFF;color:#fff;font:600 15px Inter,system-ui,sans-serif;margin-top:20px;cursor:pointer}button:disabled{opacity:.6}
+.ok{text-align:center;padding:30px 10px}.ok.er i{background:#F2F4F7;color:#475467}.ok i{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:#ECFDF3;color:#12B76A;margin:0 auto 12px}
+</style></head><body>
+<div class="top"><b>NEXUM</b><span>Recrutamento e Seleção</span></div>
+<main><div class="card" id="c"><p class="hint">Carregando…</p></div><p class="hint" style="text-align:center;margin-top:16px">As respostas vão só para o RH da empresa. Não pedimos nenhum dado pessoal seu além do nome.</p></main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+(function () {
+  const c = document.getElementById('c'), E = s => String(s == null ? '' : s).replace(/[&<>"']/g, x => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[x]));
+  const t = new URLSearchParams(location.search).get('t') || '';
+  const fim = (titulo, txt, bom) => { c.innerHTML = `<div class="ok${bom ? '' : ' er'}"><i><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${bom ? '<path d="M20 6 9 17l-5-5"/>' : '<circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.01"/>'}</svg></i><h1>${E(titulo)}</h1><p class="hint">${E(txt)}</p></div>`; };
+  if (typeof firebase === 'undefined' || t.length < 20) return fim('Link incompleto', 'Peça ao RH para mandar o link de novo.');
+  const app = firebase.initializeApp({ apiKey: 'AIzaSyAlR1Iv8em7-K8yn8qHdKvq4n46wKSTiug', authDomain: 'recrutamento-bed5d.firebaseapp.com', projectId: 'recrutamento-bed5d', storageBucket: 'recrutamento-bed5d.firebasestorage.app', messagingSenderId: '587424133454', appId: '1:587424133454:web:d00f550ff7d9bfb2aaae1f' }, 'ref21');
+  const db = app.firestore(), ref = db.collection('refForm').doc(t);
+  ref.get().then(s => {
+    if (!s.exists) return fim('Link não encontrado', 'Este formulário não existe mais. Peça ao RH para mandar de novo.');
+    const f = s.data(), cand = String(f.candNome || '').split(' ')[0];
+    if (f.respondidoEm) return fim('Obrigado!', 'Este formulário já foi respondido.', 1);
+    const q = f.perguntas && f.perguntas.length ? f.perguntas : ['Confirmou o período e o cargo informados?', 'Quais eram os pontos fortes?', 'O que poderia melhorar?', 'Recontrataria?', 'Observações'];
+    c.innerHTML = `<h1>Referência de ${E(cand)}</h1><p class="hint" style="margin-top:0">${E(cand)} se candidatou a uma vaga na ${E(f.empresa || 'empresa')} e indicou ${E(f.refNome ? String(f.refNome).split(' ')[0] : 'você')} como referência profissional. São ${q.length} perguntas rápidas. Leva 1 minuto.</p>
+      ${q.map((p, i) => i === 3 ? `<label for="r${i}">${E(p)}</label><select id="r${i}"><option value="">Escolha</option><option>Sim</option><option>Talvez</option><option>Não</option></select>` : `<label for="r${i}">${E(p)}</label><textarea id="r${i}" maxlength="900"></textarea>`).join('')}
+      <label for="rn">Seu nome</label><input id="rn" maxlength="120" value="${E(f.refNome || '')}"><button id="ok">Enviar respostas</button>`;
+    document.getElementById('ok').onclick = async () => { const b = document.getElementById('ok'), resp = q.map((_, i) => String(document.getElementById('r' + i).value || '').trim().slice(0, 900));
+      if (!resp.some(Boolean)) return alert('Responda pelo menos uma pergunta.'); b.disabled = true; b.textContent = 'Enviando…';
+      try { await ref.update({ resp, respondidoEm: new Date().toISOString(), nomeResp: String(document.getElementById('rn').value || '').trim().slice(0, 120) }); fim('Obrigado!', 'Suas respostas foram enviadas ao RH.', 1); }
+      catch (e) { b.disabled = false; b.textContent = 'Enviar respostas'; alert('Não foi possível enviar. Verifique a internet e tente de novo.'); } };
+  }).catch(() => fim('Não foi possível abrir', 'Verifique a internet e abra o link de novo.'));
+})();
+</script></body></html>

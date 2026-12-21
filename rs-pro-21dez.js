@@ -246,7 +246,7 @@ body.pro21:has(.p21-ov) #sup-b,body.pro21:has(#modal-root .ov) #sup-b{display:no
   /* ---------------- vaga em janela ---------------- */
   const W = { vid: null, aba: 'funil', sel: new Set(), el: null };
   function abrirVaga(vid, aba) { W.vid = vid; W.aba = aba || W.aba || 'funil'; W.sel = new Set(); desenharVaga(); }
-  window.abrirVaga21 = abrirVaga;
+  window.abrirVaga21 = abrirVaga; window.vagaAberta21 = () => W.el ? W.vid : null;
   function fecharVaga() { if (W.el) W.el.remove(); W.el = null; W.vid = null; document.body.style.overflow = ''; }
   function appsDaVaga(v) { return S.d.apps.filter(a => a.vagaId === v.id && !a.anonimizado); }
   function desenharVaga() {

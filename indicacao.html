@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Minhas indicações · NEXUM Recrutamento</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,'Segoe UI',sans-serif;background:#F6F7F9;color:#101828;-webkit-font-smoothing:antialiased}
+.top{background:#0B1530;color:#fff;padding:18px 20px}.top b{font-size:15px;letter-spacing:.04em}.top span{display:block;color:#AEB8CC;font-size:13px;margin-top:2px}
+main{max-width:640px;margin:0 auto;padding:22px 16px 48px;display:grid;gap:14px}
+.card{background:#fff;border:1px solid #E4E7EC;border-radius:14px;padding:18px 20px;box-shadow:0 1px 2px rgba(16,24,40,.05)}
+h1{font-size:21px;margin:0 0 4px;letter-spacing:-.01em}h2{font-size:16px;margin:0 0 10px}.hint{color:#667085;font-size:13.5px;line-height:1.5}
+.lk{background:#F2F4F7;border-radius:10px;padding:10px 12px;font-size:13px;word-break:break-all;margin:10px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap}.btn{flex:1;min-width:140px;height:44px;border:0;border-radius:10px;background:#1A5CFF;color:#fff;font:600 14px Inter,system-ui,sans-serif;cursor:pointer;display:grid;place-items:center;text-decoration:none}
+.btn.sec{background:#fff;color:#344054;border:1px solid #D0D5DD}
+.kp{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.kp div{background:#F9FAFB;border:1px solid #EAECF0;border-radius:12px;padding:10px 12px}.kp b{display:block;font-size:22px}.kp span{font-size:12.5px;color:#667085}
+ul{list-style:none;margin:0;padding:0}li{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-top:1px solid #EAECF0}li:first-child{border-top:0}
+li b{display:block;font-weight:600}li span{font-size:13px;color:#667085}.st{font-size:12.5px;font-weight:600;border-radius:6px;padding:3px 8px;background:#F2F4F7;color:#344054;white-space:nowrap;height:fit-content}
+.st.g{background:#ECFDF3;color:#027A48}.st.y{background:#EEF3FF;color:#1A5CFF}.st.r{background:#FEF3F2;color:#B42318}
+</style></head><body>
+<div class="top"><b>NEXUM</b><span>Recrutamento e Seleção</span></div>
+<main id="m"><div class="card"><p class="hint">Carregando…</p></div></main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+(function () {
+  const m = document.getElementById('m'), E = s => String(s == null ? '' : s).replace(/[&<>"']/g, x => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[x]));
+  const t = new URLSearchParams(location.search).get('t') || '', erro = x => { m.innerHTML = `<div class="card"><h1>${E(x)}</h1><p class="hint">Peça ao RH para mandar o link do seu painel de novo.</p></div>`; };
+  if (typeof firebase === 'undefined' || t.length < 20) return erro('Link incompleto');
+  const app = firebase.initializeApp({ apiKey: 'AIzaSyAlR1Iv8em7-K8yn8qHdKvq4n46wKSTiug', authDomain: 'recrutamento-bed5d.firebaseapp.com', projectId: 'recrutamento-bed5d', storageBucket: 'recrutamento-bed5d.firebasestorage.app', messagingSenderId: '587424133454', appId: '1:587424133454:web:d00f550ff7d9bfb2aaae1f' }, 'ind21');
+  app.firestore().collection('indPainel').doc(t).onSnapshot(s => {
+    if (!s.exists) return erro('Painel não encontrado'); const d = s.data(), l = d.indicados || [], cor = x => /Contratado/.test(x) ? 'g' : /Não seguiu|Desistiu/.test(x) ? 'r' : 'y';
+    const txt = `Olá! A ${d.empresa || 'empresa'} está contratando. Veja as vagas e se inscreva por este link: ${d.link}`;
+    m.innerHTML = `<div class="card"><h1>Olá, ${E(String(d.nome || '').split(' ')[0])}!</h1><p class="hint" style="margin:0">Indique amigos para as vagas da ${E(d.empresa || '')}. Quem se inscrever pelo seu link fica marcado como sua indicação.${d.bonus ? ` Se a pessoa for contratada e passar ${d.bonusDias || 90} dias na empresa, você recebe R$ ${Number(d.bonus).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}.` : ''}</p>
+        <div class="lk">${E(d.link)}</div><div class="row"><a class="btn" href="https://wa.me/?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener">Mandar no WhatsApp</a><button class="btn sec" id="cp">Copiar o link</button></div></div>
+      <div class="card"><div class="kp"><div><b>${l.length}</b><span>indicações</span></div><div><b>${l.filter(x => /entrevista|seleção|Inscrição/i.test(x.situacao)).length}</b><span>em andamento</span></div><div><b>${l.filter(x => /Contratado/.test(x.situacao)).length}</b><span>contratadas</span></div></div></div>
+      <div class="card"><h2>Quem você indicou</h2>${l.length ? `<ul>${l.map(x => `<li><div><b>${E(x.nome)}</b><span>${E(x.vaga)}${x.em ? ` · ${new Date(x.em).toLocaleDateString('pt-BR')}` : ''}</span></div><span class="st ${cor(x.situacao)}">${E(x.situacao)}</span></li>`).join('')}</ul>` : '<p class="hint" style="margin:0">Ninguém se inscreveu pelo seu link ainda.</p>'}<p class="hint" style="margin:12px 0 0">Atualizado em ${d.atualizadoEm ? new Date(d.atualizadoEm).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—'}.</p></div>`;
+    document.getElementById('cp').onclick = async () => { try { await navigator.clipboard.writeText(d.link); document.getElementById('cp').textContent = 'Link copiado'; } catch (e) { } };
+  }, () => erro('Não foi possível abrir'));
+})();
+</script></body></html>
