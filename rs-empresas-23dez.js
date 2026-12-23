@@ -41,6 +41,7 @@
 .e23-nx{border-style:dashed}.e23-nx .av{background:#0B1530;color:#fff}
 .e23-av{display:flex;gap:10px;align-items:flex-start;background:var(--pri-s,#EEF3FF);border:1px solid #C9D6F2;border-radius:12px;padding:12px 14px;margin:0 0 14px;font-size:13.5px;line-height:1.5}
 .e23-av svg{flex:0 0 auto;color:var(--pri,#1F5FE8);margin-top:2px}
+.rsl .lg-in .inp:-webkit-autofill,.rsl .lg-in .inp:-webkit-autofill:hover,.rsl .lg-in .inp:-webkit-autofill:focus,.rsl .lg-in .inp:-webkit-autofill:active,.rsl .lg-in .inp:autofill{-webkit-text-fill-color:#fff!important;caret-color:#fff;-webkit-box-shadow:0 0 0 1000px #0E1A3A inset!important;box-shadow:0 0 0 1000px #0E1A3A inset!important;transition:background-color 9999s ease-out 0s}
 `;
   document.head.insertAdjacentHTML('beforeend', `<style id="e23-css">${css}</style>`);
 
@@ -152,6 +153,23 @@
       return r;
     }; }
   try { if (typeof CHAVES_CFG !== 'undefined') CHAVES_CFG.empresas = 'empresas várias trocar cadastrar outra filial cnpj'; } catch (e) { self.__eng && __eng(e); }
+
+  /* ---------- a proprietária da plataforma sempre entra ----------
+     Se o e-mail dela entrou (senha certa) mas ainda não tem acesso de recrutador nesta conta
+     (por exemplo, a conta foi criada pelo portal do candidato), cria a empresa "NEXUM" dela e o
+     acesso de administrador, com as regras que já estão no ar, e segue a entrada normal. */
+  const DONO23 = 'wevellenerrera21@gmail.com';
+  async function acessoDono(u) {
+    if (!u || String(u.email || '').toLowerCase() !== DONO23) return;
+    const ref = db.doc(`users/${u.uid}`); if ((await ref.get()).exists) return;
+    let nome = 'Administração NEXUM'; try { const c = await db.doc(`candidatos/${u.uid}`).get(); if (c.exists && (c.data() || {}).nome) nome = String(c.data().nome).slice(0, 80); } catch (e) { self.__eng && __eng(e); }
+    const id = 'nexum' + uid(6);
+    await emp(id).set({ nome: 'NEXUM', cidade: 'Foz do Iguaçu/PR', ownerUid: u.uid, criadoEm: agora(), msgs: MSGS_PADRAO, retencaoMeses: 12, licencaIsenta: true, criadaPara: 'proprietaria' });
+    await ref.set({ eid: id, role: 'admin', nome, email: DONO23, ativo: true, criadoEm: agora() });
+    try { await db.collection(`empresas/${id}/log`).add({ t: 'Acesso da proprietária da plataforma criado na primeira entrada', por: nome, em: agora() }); } catch (e) { self.__eng && __eng(e); }
+    setTimeout(() => toast('Seu acesso de administradora foi criado na empresa NEXUM. Para trabalhar com outras empresas, use o seletor embaixo da logo.'), 1500);
+  }
+  { const _en = entrar; entrar = async function (u) { try { await acessoDono(u); } catch (e) { console.warn(e); } return _en.apply(this, arguments); }; }
 
   { const _r = render; render = function () { const r = _r.apply(this, arguments); try { seletor(); } catch (e) { console.warn(e); } return r; }; }
   { const _sh = shell; shell = function () { const r = _sh.apply(this, arguments); try { seletor(); } catch (e) { console.warn(e); } return r; }; }
