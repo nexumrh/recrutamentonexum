@@ -7,7 +7,8 @@
      com as mesmas telas de sempre.
    - "Pedidos da NEXUM": os pedidos de seleção terceirizada que chegam pelo site de vendas, pelo NEXUM RH e
      pelo Recrutamento (coleção rsTerceirizado do NEXUM RH). Assumir, abrir cliente e vagas, apresentar
-     candidatos, mudar a situação. A cobrança continua com a proprietária no Painel do Dono.
+     candidatos, mudar a situação. [27/12] Cada candidato apresentado e cada contratado vira sozinho uma cobrança
+     no NEXUM PAY do cliente, que o Financeiro da NEXUM aprova em Cobranças da seleção (Portal da Equipe).
    Para voltar como era: apague a linha <script src="nx-equipe-20dez.js..."> do index.html.
    ===================================================================== */
 (function () {
@@ -37,6 +38,9 @@
   const ST = { novo: ['warn', 'Novo'], andamento: ['pri', 'Em seleção'], concluido: ['ok', 'Concluído'], cancelado: ['', 'Cancelado'] };
   const CST = { apresentado: ['pri', 'Apresentado'], contratado: ['ok', 'Contratado'], recusado: ['', 'Não aprovado'] };
   const ORIG = { site: 'Site de vendas', rh: 'NEXUM RH', recrutamento: 'Recrutamento' };
+  // [27/12] situação da cobrança no NEXUM PAY (o servidor do PAY grava payCobranca no pedido)
+  const PCB = { PENDENTE: 'esperando aprovação', PROCESSANDO: 'sendo cobrada', COBRADO: 'cobrada', RECUSADO: 'sem cobrança' };
+  const cobrancaTxt = (p, c) => { const x = (p.payCobranca || {})[c.id]; if (!x) return ''; const t = [x.candidato ? 'apresentação ' + (PCB[x.candidato] || '') : '', x.contratado ? 'contratação ' + (PCB[x.contratado] || '') : ''].filter(Boolean).join(' · '); return t ? `<div class="hint">Cobrança: ${esc(t)}</div>` : ''; };
   const soDig = s => String(s || '').replace(/\D/g, '');
   const waLink = (tel, txt) => { const d = soDig(tel).replace(/^55(?=\d{10,11}$)/, ''); return d.length >= 10 ? `https://wa.me/55${d}${txt ? '?text=' + encodeURIComponent(txt) : ''}` : ''; };
   const dataBR = s => s ? new Date(s).toLocaleDateString('pt-BR') : '';
@@ -205,7 +209,7 @@
   function vPedidos(el) {
     ouvirPedidos(); if (typeof ouvirClientes17 === 'function') ouvirClientes17();
     const ed = ehEditor();
-    const topo = `<section class="panel"><div class="nxe-hd"><div style="flex:1;min-width:260px"><h2>Seleção terceirizada da NEXUM</h2><p class="hint">Os pedidos chegam sozinhos do site de vendas, do NEXUM RH e do Recrutamento das empresas. Assuma um pedido, abra a empresa cliente e as vagas aqui no Recrutamento, faça a seleção e apresente os candidatos. A cobrança fica com a proprietária no Painel do Dono.</p></div></div>
+    const topo = `<section class="panel"><div class="nxe-hd"><div style="flex:1;min-width:260px"><h2>Seleção terceirizada da NEXUM</h2><p class="hint">Os pedidos chegam sozinhos do site de vendas, do NEXUM RH e do Recrutamento das empresas. Assuma um pedido, abra a empresa cliente e as vagas aqui no Recrutamento, faça a seleção e apresente os candidatos. Cada candidato apresentado (R$ 200) e cada contratado (R$ 400) vira sozinho uma cobrança no NEXUM PAY do cliente, que só sai depois da aprovação do Financeiro da NEXUM.</p></div></div>
       <div class="nxe-links">${linkBox(IC.pedido, 'Pedido pelo site', NXE.PEDIR, 'Mande ao cliente: abre o formulário')}${linkBox(IC.link, 'Seleção NEXUM no site', NXE.SITE)}${linkBox(IC.doc, 'Contrato', NXE.CONTRATO, 'Modelo da seleção terceirizada')}${linkBox(IC.vaga, 'NEXUM Vagas', NXE.VAGAS, 'Onde os candidatos se inscrevem')}</div></section>`;
     if (NXE.erro === 'login') {
       el.innerHTML = topo + `<section class="panel"><h3 style="margin:0 0 6px">Confirme a sua senha para ver os pedidos</h3><p class="hint" style="margin:0 0 12px">Os pedidos ficam no NEXUM RH. Digite a mesma senha que você usa para entrar aqui.</p><div class="row" style="gap:8px;flex-wrap:wrap"><input class="inp" id="nxe-s" type="password" autocomplete="current-password" placeholder="Sua senha" style="max-width:260px"><button class="btn" id="nxe-ok">Ver pedidos</button></div></section>`;
@@ -245,7 +249,7 @@
       <div class="nxe-ct">${p.responsavel ? `<span>${I(IC.pessoa)}${esc(p.responsavel)}</span>` : ''}${wa ? `<a href="${esc(wa)}" target="_blank" rel="noopener">${I(IC.whats)}${esc(p.whatsapp)}</a>` : ''}${p.email ? `<a href="mailto:${esc(p.email)}">${esc(p.email)}</a>` : ''}${p.cnpj ? `<span>CNPJ ${esc(p.cnpj)}</span>` : ''}</div>
       <div class="nxe-vg">${(p.vagas || []).map(linhaVaga).join('') || '<div><span class="hint">O pedido não trouxe as vagas: combine com o cliente.</span></div>'}</div>
       ${p.obs ? `<p class="nxe-obs">${esc(p.obs)}</p>` : ''}
-      ${cs.length ? `<div class="nxe-cands tbl-wrap"><table><thead><tr><th>Candidato apresentado</th><th>Vaga</th><th>Situação</th><th>Por</th></tr></thead><tbody>${cs.map(c => { const k = CST[c.status || 'apresentado'] || CST.apresentado; return `<tr><td><b>${esc(c.nome)}</b>${c.parecer ? `<div class="hint" style="max-width:340px">${esc(c.parecer)}</div>` : ''}</td><td>${esc(c.vaga || '')}</td><td><span class="pill ${k[0]}">${k[1]}</span>${c.decididoPor ? `<div class="hint">pela empresa: ${esc(c.decididoPor)}</div>` : ''}</td><td class="hint">${esc(c.porNome || '')}</td></tr>`; }).join('')}</tbody></table></div>` : ''}
+      ${cs.length ? `<div class="nxe-cands tbl-wrap"><table><thead><tr><th>Candidato apresentado</th><th>Vaga</th><th>Situação</th><th>Por</th></tr></thead><tbody>${cs.map(c => { const k = CST[c.status || 'apresentado'] || CST.apresentado; return `<tr><td><b>${esc(c.nome)}</b>${c.parecer ? `<div class="hint" style="max-width:340px">${esc(c.parecer)}</div>` : ''}</td><td>${esc(c.vaga || '')}</td><td><span class="pill ${k[0]}">${k[1]}</span>${c.decididoPor ? `<div class="hint">pela empresa: ${esc(c.decididoPor)}</div>` : ''}${cobrancaTxt(p, c)}</td><td class="hint">${esc(c.porNome || '')}</td></tr>`; }).join('')}</tbody></table></div>` : ''}
       <div class="nxe-acts">${ed && !p.responsavelNx && aberto(p) ? `<button class="btn sm" data-as="${p.id}">${I(IC.check)} Assumir o pedido</button>` : ''}${ed && !meu(p) && p.responsavelNx && aberto(p) ? `<button class="btn ghost sm" data-as="${p.id}">Passar para mim</button>` : ''}
         ${ed && !cl ? `<button class="btn ${p.responsavelNx ? '' : 'sec'} sm" data-cl="${p.id}">${I(IC.predio)} Abrir o cliente no Recrutamento</button>` : ''}
         ${ed && vs.length ? `<button class="btn sec sm" data-ap="${p.id}">${I(IC.pessoa)} Apresentar candidato</button>` : ''}${cl && vs.length ? `<button class="btn ghost sm" data-rl="${p.id}">${I(IC.doc)} Relatório para o cliente</button>` : ''}
@@ -271,7 +275,7 @@
     if (!l.length) return toast('Nenhum candidato no processo das vagas deste pedido ainda (ou todos já foram apresentados).', true);
     const nomeEt = k => (ETAPAS.find(e => e[0] === k) || [, k])[1];
     const pf = a => (a && a.perfil) || {}; // [21/12] nome e contato ficam no perfil da inscrição
-    modal(`Apresentar candidato · ${esc(p.empresa || '')}`, `<p class="hint" style="margin-top:0">Escolha quem tem o perfil. O nome, a vaga e o seu parecer vão para o pedido: ${p.tid ? 'a empresa vê no NEXUM RH e diz se contratou.' : 'mande também o relatório para o cliente.'}</p>
+    modal(`Apresentar candidato · ${esc(p.empresa || '')}`, `<p class="hint" style="margin-top:0">Escolha quem tem o perfil. O nome, a vaga e o seu parecer vão para o pedido: ${p.tid ? 'a empresa vê no NEXUM RH e diz se contratou.' : 'mande também o relatório para o cliente.'} Cada candidato apresentado gera uma cobrança de R$ 200 ao cliente, que o Financeiro da NEXUM aprova antes de enviar (apresentar a mesma pessoa de novo não cobra de novo).</p>
       <div class="nxe-pick">${l.map((a, k) => { const v = vagaDe(a.vagaId); return `<label><input type="radio" name="nxe-c" value="${a.id}" ${k ? '' : 'checked'}><span><b>${esc(pf(a).nome || a.nome || 'Candidato')}</b><small>${esc(v.titulo || '')} · ${esc(nomeEt(etapaV(a)))}${pf(a).cidade ? ' · ' + esc(pf(a).cidade) : ''}</small>${(pf(a).interesses || []).length ? `<small>Áreas de interesse: ${esc(pf(a).interesses.join(', '))}</small>` : ''}</span></label>`; }).join('')}</div>
       <div class="fld full" style="margin-top:12px"><label for="nxe-p">Parecer da NEXUM (a empresa cliente vê)</label><textarea class="inp" id="nxe-p" maxlength="600" placeholder="Ex.: 2 anos em loja de celular, boa comunicação, disponível aos sábados."></textarea></div>`,
       { foot: '<button class="btn sec" data-close>Cancelar</button><button class="btn" id="nxe-a">Apresentar</button>', onMount: m => $('#nxe-a', m).onclick = async () => {
