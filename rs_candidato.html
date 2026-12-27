@@ -11,7 +11,7 @@ var SENTRY_DSN = '';
     beforeSend: function (ev) { if (ev.user) ev.user = {}; if (ev.request) { delete ev.request.cookies; delete ev.request.headers; } return ev; } }); Sentry.setTag('sistema', location.pathname.split('/').pop() || 'index'); } catch(e){self.__eng&&__eng(e)} };
   document.head.appendChild(s); })();
 </script>
-<meta name="theme-color" content="#14203D"><meta property="og:type" content="website"><meta property="og:title" content="Vagas abertas: trabalhe com a gente"><meta property="og:description" content="Veja as vagas, crie sua conta e acompanhe cada etapa do processo seletivo pelo celular."><meta name="description" content="Vagas abertas. Candidate-se e acompanhe o processo seletivo pelo celular.">
+<meta name="theme-color" content="#14203D"><link rel="manifest" href="rs-candidato.webmanifest"><link rel="apple-touch-icon" href="rs-candidato-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="NEXUM Vagas"><meta property="og:type" content="website"><meta property="og:title" content="Vagas abertas: trabalhe com a gente"><meta property="og:description" content="Veja as vagas, crie sua conta e acompanhe cada etapa do processo seletivo pelo celular."><meta name="description" content="Vagas abertas. Candidate-se e acompanhe o processo seletivo pelo celular.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Montserrat:wght@700;800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -1964,6 +1964,10 @@ if (!EID && typeof nvRender65 === 'function') {
 <script src="rs-novidades-cand-21dez.js?v=20261221c"></script>
 <script src="vagas-arte-22dez.js?v=20261222a"></script>
 <script src="rs-video-apres-27dez.js?v=20261227a"></script>
+<script src="rs-vaga-salvar-27dez.js?v=20261227a"></script>
+<script src="rs-idioma-27dez.js?v=20261227a"></script>
+<script src="rs-idioma-es-27dez.js?v=20261227a"></script>
+<script src="rs-push-cand-27dez.js?v=20261227a"></script>
 <script src="rs-ia-leitura-27dez.js?v=20261227a"></script>
 <script src="rs-ia-cand-27dez.js?v=20261227a"></script>
 </body></html>
