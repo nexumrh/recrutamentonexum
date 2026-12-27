@@ -115,6 +115,10 @@ html body.pro21 .modal-h h3,html body.pro21 .modal-h h2{font-size:18px!important
   /* ---------------- janela de novidades ---------------- */
   const ehDono = () => !!(S.user && String(S.user.email || '').toLowerCase() === 'wevellenerrera21@gmail.com');
   const NOV = () => [
+    ehEditor() && { k: 'cv27', ic: 'lista', t: 'Ler currículo com IA', p: 'Arraste o PDF ou a foto do currículo que chegou pelo WhatsApp ou por e-mail. A OLY preenche os dados, mostra as vagas que combinam e o convite sai com o perfil já preenchido.', b: 'Ler um currículo', f: () => window.RS27 && window.RS27.lerCurriculoIA() },
+    ehEditor() && { k: 'rp27', ic: 'pessoas', t: 'Aviso de candidato repetido', p: 'Na ficha e no cartão aparece quando a mesma pessoa já participou antes, mesmo com outro cadastro: a vaga, o mês, até onde chegou e a nota.', b: '', f: null },
+    ehEditor() && { k: 'dc27', ic: 'lista', t: 'Conferência dos documentos da admissão', p: 'Quando o candidato manda os documentos, a OLY confere se a foto está legível, se o CPF é válido, se o nome bate com a ficha e se a CNH está no prazo. Você olha só os que têm problema.', b: '', f: null },
+    { k: 'au27', ic: 'video', t: 'Candidatura pelo currículo e por áudio', p: 'No portal do candidato, a pessoa manda a foto ou o PDF do currículo e a IA preenche o perfil, ou responde as perguntas falando. As respostas faladas aparecem marcadas na ficha.', b: '', f: null },
     ehEditor() && { k: 'tc27', ic: 'lista', t: 'Testes prontos por cargo', p: 'Triagem curta e teste completo para vendedor de celular, caixa, técnico de assistência, estoque e gerente. Você vê as perguntas, ajusta se quiser e usa na inscrição da vaga ou envia ao candidato.', b: 'Ver os testes', f: () => window.testesPorCargo27 && window.testesPorCargo27() },
     ehEditor() && { k: 'dt27', ic: 'vaga', t: 'Dia de teste na loja', p: 'O candidato passa algumas horas na loja e o gerente avalia pelo celular, em Minha loja, com um checklist de 1 toque: atendimento, postura, pontualidade e conhecimento de produto. A nota vai para a ficha.', b: 'Marcar um dia de teste', f: () => window.diaTeste27 && window.diaTeste27() },
     { k: 'tm27', ic: 'pessoas', t: 'Avaliação rápida da entrevista em grupo', p: 'Cada candidato num cartão com notas de 1 toque (comunicação, postura e vendas) e observação. No fim, o ranking da turma. Também dá para marcar dinâmica presencial com até 12 candidatos.', b: 'Avaliar uma turma', f: () => window.turmas27 && window.turmas27() },
@@ -130,19 +134,19 @@ html body.pro21 .modal-h h3,html body.pro21 .modal-h h2{font-size:18px!important
       <div class="n23-l">${l.map(n => `<div class="n23-i"><div class="ic">${ic(n.ic, 22)}</div><div><b>${esc(n.t)}</b><p>${esc(n.p)}</p></div>${n.b ? `<button class="btn sec sm" data-n23="${n.k}">${esc(n.b)}</button>` : ''}</div>`).join('')}</div>`,
       { size: 'lg', foot: '<button class="btn" data-close>Entendi</button>' });
     $$('[data-n23]', m).forEach(b => b.onclick = () => { const n = l.find(x => x.k === b.dataset.n23); closeModal(); if (n && n.f) n.f(); });
-    try { localStorage.setItem('rs:nov27b:' + S.user.uid, '1'); } catch (e) { self.__eng && __eng(e); }
+    try { localStorage.setItem('rs:nov27c:' + S.user.uid, '1'); } catch (e) { self.__eng && __eng(e); }
     const nb = $('#n23-b i'); if (nb) nb.remove();
   }
   window.novidadesRS23 = novidades;
   function botao() {
     if (!S.me || $('#n23-b')) return; const bs = $$('.t20-ac > .t20-b').filter(x => !x.classList.contains('t20-k')), sino = bs[0] || null; const host = sino ? sino.parentElement : $('.top'); if (!host) return;
-    let visto = false; try { visto = !!localStorage.getItem('rs:nov27b:' + S.user.uid); } catch (e) { }
+    let visto = false; try { visto = !!localStorage.getItem('rs:nov27c:' + S.user.uid); } catch (e) { }
     const b = document.createElement('button'); b.type = 'button'; b.className = 'n23-b'; b.id = 'n23-b'; b.title = 'Novidades'; b.setAttribute('aria-label', 'Novidades');
     b.innerHTML = `${ic('presente', 17)}<span>Novidades</span>${visto ? '' : '<i aria-hidden="true"></i>'}`; b.onclick = novidades;
     sino ? host.insertBefore(b, sino) : host.appendChild(b);
   }
   function talvezMostrar() {
-    try { if (!S.user || localStorage.getItem('rs:nov27b:' + S.user.uid)) return; } catch (e) { return; }
+    try { if (!S.user || localStorage.getItem('rs:nov27c:' + S.user.uid)) return; } catch (e) { return; }
     let n = 0; const t = setInterval(() => { if (++n > 30) return clearInterval(t); if ($('#modal-root .ov') || $('.sala') || $('.rt27v') || $('#rs-lic')) return; clearInterval(t); novidades(); }, 1000);
   }
   let jaViu = '';
