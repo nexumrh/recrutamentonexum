@@ -20,6 +20,7 @@
     pessoas: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>',
     video: '<rect x="2.5" y="6" width="13" height="12" rx="2"/><path d="M15.5 10.5 21 7.5v9l-5.5-3"/>', predio: '<path d="M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"/><path d="M16 9h2a2 2 0 0 1 2 2v10"/><path d="M8 7h4M8 11h4M8 15h4M3 21h18"/>',
     vaga: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>', estrela: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
+    lista: '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>',
     presente: '<rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18M12 8S10.5 3 8 3.5 7 8 12 8zM12 8s1.5-5 4-4.5S17 8 12 8z"/>', ok: '<path d="M20 6 9 17l-5-5"/>'
   };
   const ic = (k, w) => SV(IC[k] || '', w);
@@ -114,30 +115,31 @@ html body.pro21 .modal-h h3,html body.pro21 .modal-h h2{font-size:18px!important
   /* ---------------- janela de novidades ---------------- */
   const ehDono = () => !!(S.user && String(S.user.email || '').toLowerCase() === 'wevellenerrera21@gmail.com');
   const NOV = () => [
+    { k: 'rot', ic: 'lista', t: 'Roteiro de perguntas na entrevista', p: 'As perguntas da vaga abrem ao lado do candidato, na entrevista presencial e dentro da chamada de vídeo, com anotação e nota de 1 a 5 em cada pergunta. Tudo fica na ficha do candidato. Vaga sem roteiro: a OLY monta.', b: 'Ver entrevistas', f: () => go('ent') },
     ehAdmin() && { k: 'emp', ic: 'predio', t: 'Várias empresas na mesma conta', p: 'Faça o recrutamento de cada empresa separado: vagas, candidatos, equipe e ligação com o NEXUM RH próprios. Troque pelo seletor embaixo da logo.', b: 'Ver empresas', f: () => window.empresasRS23 && window.empresasRS23.janela() },
     ehDono() && { k: 'vgnx', ic: 'vaga', t: 'Vagas da própria NEXUM', p: 'Adicione vagas da NEXUM RH, da NexumCell e do DATACON e divulgue o link do Trabalhe conosco, com QR code e WhatsApp.', b: 'Abrir vagas da NEXUM', f: () => window.abrirVagasNexum23 && window.abrirVagasNexum23() },
     ehEditor() && { k: 'hor', ic: 'cal', t: 'Liberar horários mais simples', p: 'A janela agora mostra em blocos quando, como e quem entrevista, e os horários que vão sair antes de liberar.', b: 'Liberar horários', f: () => { go('ent'); setTimeout(() => liberarHorarios(), 150); } },
     { k: 'sala', ic: 'video', t: 'Sala de entrevista melhorada', p: 'Tempo previsto da entrevista na tela, aviso quando passa do horário, dicas antes de entrar e a marca da empresa no topo.', b: '', f: null }
   ].filter(Boolean);
   function novidades() {
-    const l = NOV(), m = modal('Novidades no Recrutamento', `<div class="n23-hd">${ic('presente', 26)}<div><b>O que chegou em 23/12</b><span>Tudo o que já existia continua no mesmo lugar.</span></div></div>
+    const l = NOV(), m = modal('Novidades no Recrutamento', `<div class="n23-hd">${ic('presente', 26)}<div><b>O que chegou nos últimos dias</b><span>Tudo o que já existia continua no mesmo lugar.</span></div></div>
       <div class="n23-l">${l.map(n => `<div class="n23-i"><div class="ic">${ic(n.ic, 22)}</div><div><b>${esc(n.t)}</b><p>${esc(n.p)}</p></div>${n.b ? `<button class="btn sec sm" data-n23="${n.k}">${esc(n.b)}</button>` : ''}</div>`).join('')}</div>`,
       { size: 'lg', foot: '<button class="btn" data-close>Entendi</button>' });
     $$('[data-n23]', m).forEach(b => b.onclick = () => { const n = l.find(x => x.k === b.dataset.n23); closeModal(); if (n && n.f) n.f(); });
-    try { localStorage.setItem('rs:nov23:' + S.user.uid, '1'); } catch (e) { self.__eng && __eng(e); }
+    try { localStorage.setItem('rs:nov27:' + S.user.uid, '1'); } catch (e) { self.__eng && __eng(e); }
     const nb = $('#n23-b i'); if (nb) nb.remove();
   }
   window.novidadesRS23 = novidades;
   function botao() {
     if (!S.me || $('#n23-b')) return; const bs = $$('.t20-ac > .t20-b').filter(x => !x.classList.contains('t20-k')), sino = bs[0] || null; const host = sino ? sino.parentElement : $('.top'); if (!host) return;
-    let visto = false; try { visto = !!localStorage.getItem('rs:nov23:' + S.user.uid); } catch (e) { }
+    let visto = false; try { visto = !!localStorage.getItem('rs:nov27:' + S.user.uid); } catch (e) { }
     const b = document.createElement('button'); b.type = 'button'; b.className = 'n23-b'; b.id = 'n23-b'; b.title = 'Novidades'; b.setAttribute('aria-label', 'Novidades');
     b.innerHTML = `${ic('presente', 17)}<span>Novidades</span>${visto ? '' : '<i aria-hidden="true"></i>'}`; b.onclick = novidades;
     sino ? host.insertBefore(b, sino) : host.appendChild(b);
   }
   function talvezMostrar() {
-    try { if (!S.user || localStorage.getItem('rs:nov23:' + S.user.uid)) return; } catch (e) { return; }
-    let n = 0; const t = setInterval(() => { if (++n > 30) return clearInterval(t); if ($('#modal-root .ov') || $('.sala') || $('#rs-lic')) return; clearInterval(t); novidades(); }, 1000);
+    try { if (!S.user || localStorage.getItem('rs:nov27:' + S.user.uid)) return; } catch (e) { return; }
+    let n = 0; const t = setInterval(() => { if (++n > 30) return clearInterval(t); if ($('#modal-root .ov') || $('.sala') || $('.rt27v') || $('#rs-lic')) return; clearInterval(t); novidades(); }, 1000);
   }
   let jaViu = '';
   { const _r = render; render = function () { const r = _r.apply(this, arguments); try { botao(); if (S.user && jaViu !== S.user.uid) { jaViu = S.user.uid; setTimeout(talvezMostrar, 3500); } } catch (e) { console.warn(e); } return r; }; }
