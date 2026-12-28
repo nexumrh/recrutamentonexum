@@ -325,7 +325,7 @@ body.pro21:has(.p21-ov) #sup-b,body.pro21:has(#modal-root .ov) #sup-b{display:no
         <div class="a row" style="gap:6px;justify-content:flex-end"><button class="btn sec sm" data-tf="${x.a.id}">Ver ficha</button>${ed() ? `<button class="btn sm" data-tl="${x.a.id}" ${x.consent ? '' : 'disabled title="Só quem pediu aviso de vagas desta área"'}>Avisar da vaga</button>` : ''}</div></div>`).join('')}</div>`;
   }
   function avisarTalento(v, a) {
-    if (!a) return; const t = `Olá, ${primeiro(a.perfil.nome)}! Abrimos a vaga de ${v.titulo}${v.area ? `, na área de ${v.area} que você marcou como interesse` : ''}. Lembramos de você do processo anterior. Se quiser participar, inscreva-se: ${linkPortal(v.id)}`;
+    if (!a) return; const t = `Olá, ${primeiro(a.perfil.nome)}! Abrimos a vaga de ${v.titulo}${v.area ? `, na área de ${v.area} que você marcou como interesse` : ''}. Lembramos de você do processo anterior. Se quiser participar, inscreva-se: ${linkPortal(v.id) + '&origem=' + encodeURIComponent('Banco de talentos')}`;
     modal(`Avisar ${a.perfil.nome}`, `<div class="fld"><label for="tl-m">Mensagem pelo portal do candidato</label><textarea class="inp" id="tl-m" style="min-height:120px">${esc(t)}</textarea></div><p class="hint" style="margin:0">A pessoa decide se quer se inscrever. Ela pediu aviso de vagas desta área no NEXUM Vagas.</p>`,
       { sub: v.titulo, foot: `<button class="btn sec" data-close>Cancelar</button>${a.perfil.telefone ? `<a class="btn sec" target="_blank" rel="noopener" id="tl-w">Abrir no WhatsApp</a>` : ''}<button class="btn" id="tl-ok">Enviar pelo portal</button>`, onMount: m => {
         const w = $('#tl-w', m), tx = $('#tl-m', m), up = () => { if (w) w.href = waLink(a.perfil.telefone, tx.value); }; tx.oninput = up; up();

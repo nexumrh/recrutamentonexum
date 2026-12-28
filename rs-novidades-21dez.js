@@ -3,7 +3,7 @@
    - Página de vagas da empresa: link, QR code e arte para Instagram e WhatsApp.
    - Testes rápidos prontos para a inscrição, com nota automática.
    - Avisos automáticos também nas etapas extras (Triagem, Teste e Entrevista já tinham).
-   - Lembrete de entrevista um dia antes e uma hora antes, pelo portal.
+   - Lembrete de entrevista um dia antes e uma hora antes, pelo portal (desde 28/12 o servidor manda sozinho).
    - Vaga montada pela OLY: descrição, requisitos e perguntas da triagem.
    - Entrevista em grupo: vários candidatos na mesma sala, nota de cada um.
    - Referências por formulário: link curto para o ex-chefe responder.
@@ -174,15 +174,30 @@ html[data-tema=escuro] .n21-ap{background:#33270E;border-color:#5C4310;color:#FE
       if (a.etapa !== k || (a.avisos21 || {})[k]) return; const rec = (a.mensagens || []).some(m => m.de === 'rh' && Date.now() - new Date(m.em).getTime() < 180000); if (rec) { tx.update(ref, { [`avisos21.${k}`]: agora() }); return; }
       tx.update(ref, { mensagens: [...(a.mensagens || []), { de: 'rh', t: txtAviso(a, k), por: 'Aviso automático', em: agora(), auto: true }], [`avisos21.${k}`]: agora() }); }); } catch (e) { console.warn(e); }
   }
+  /* 28/12: o servidor nexumrh manda os lembretes sozinho (portal, celular e e-mail), mesmo com o sistema fechado,
+     e grava a hora em plataforma/publico.rsLembServ (banco do NEXUM RH). Com o servidor funcionando, esta tela não manda.
+     Sem o servidor (segredo RS_SERVICE_ACCOUNT ainda não colado), a tela segue mandando como antes. As marcas lemb1 e
+     lemb24 (e lemb1Ini/lemb24Ini, o horário a que o lembrete se refere) são as mesmas: o lembrete nunca sai duas vezes. */
+  const SERV = { em: 0, lido: 0 };
+  async function servidorAtivo() {
+    if (Date.now() - SERV.lido > 20 * 60000) {
+      SERV.lido = Date.now();
+      try { const k = typeof SUP_FB_CFG !== 'undefined' ? SUP_FB_CFG.apiKey : ''; if (k) { const r = await fetch(`https://firestore.googleapis.com/v1/projects/nexum-30044/databases/(default)/documents/plataforma/publico?key=${k}&mask.fieldPaths=rsLembServ`); if (r.ok) { const f = (await r.json()).fields || {}; SERV.em = Date.parse((f.rsLembServ || {}).stringValue || '') || 0; } } } catch (e) { }
+    }
+    return Date.now() - SERV.em < 3 * 3600000;
+  }
+  window.rsLembServidor21 = servidorAtivo;
+  const enviado = (e, k) => !!e[k] && (!e[k + 'Ini'] || e[k + 'Ini'] === e.inicio);
   async function lembretes() {
-    if (!auto().lembretes || !S.eid || !S.me || S.me.role === 'gerente') return; const ag = Date.now();
+    if (!auto().lembretes || !S.eid || !S.me || S.me.role === 'gerente') return;
+    if (await servidorAtivo()) return; const ag = Date.now();
     for (const e of S.d.ent.filter(x => x.status === 'agendada' && x.appId && x.inicio)) {
-      const dt = new Date(e.inicio).getTime() - ag, criado = ag - new Date(e.criadoEm || 0).getTime(), k = dt > 0 && dt <= 75 * 60000 && !e.lemb1 ? 'lemb1' : dt > 2 * 3600000 && dt <= 26 * 3600000 && !e.lemb24 && !e.lemb1 && criado > 3 * 3600000 ? 'lemb24' : null; if (!k) continue;
-      try { await db.runTransaction(async tx => { const er = sub(S.eid, 'entrevistas').doc(e.id), es = await tx.get(er); if (!es.exists || es.data()[k] || es.data().status !== 'agendada') return; const ar = sub(S.eid, 'apps').doc(e.appId), as = await tx.get(ar); if (!as.exists) return; const a = as.data();
+      const dt = new Date(e.inicio).getTime() - ag, criado = ag - new Date(e.criadoEm || 0).getTime(), k = dt > 0 && dt <= 75 * 60000 && !enviado(e, 'lemb1') ? 'lemb1' : dt > 2 * 3600000 && dt <= 26 * 3600000 && !enviado(e, 'lemb24') && !enviado(e, 'lemb1') && criado > 3 * 3600000 ? 'lemb24' : null; if (!k) continue;
+      try { await db.runTransaction(async tx => { const er = sub(S.eid, 'entrevistas').doc(e.id), es = await tx.get(er); if (!es.exists || enviado(es.data(), k) || es.data().status !== 'agendada') return; const ar = sub(S.eid, 'apps').doc(e.appId), as = await tx.get(ar); if (!as.exists) return; const a = as.data();
         const quando = new Date(e.inicio), hm = quando.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }), dia = k === 'lemb1' ? 'daqui a pouco' : (quando.toDateString() === new Date(ag + 86400000).toDateString() ? 'amanhã' : `em ${quando.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' })}`);
         const onde = e.tipo === 'video' ? (e.linkMeet ? 'pelo link do Google Meet que está no portal' : 'por vídeo, aqui no portal: entre pelo botão da entrevista') : e.tipo === 'presencial' ? `presencial${e.local ? `, em ${e.local}` : ''}` : 'por telefone';
         const t = `Lembrete: sua entrevista para ${e.vagaTitulo || a.vagaTitulo} é ${dia}, às ${hm}, ${onde}. ${k === 'lemb1' ? 'Até já!' : 'Se não puder ir, avise por aqui.'}`;
-        tx.update(er, { [k]: agora() }); tx.update(ar, { mensagens: [...(a.mensagens || []), { de: 'rh', t, por: 'Lembrete automático', em: agora(), auto: true }] }); }); } catch (er) { console.warn(er); }
+        tx.update(er, { [k]: agora(), [k + 'Ini']: e.inicio }); tx.update(ar, { mensagens: [...(a.mensagens || []), { de: 'rh', t, por: 'Lembrete automático', em: agora(), auto: true }] }); }); } catch (er) { console.warn(er); }
     }
   }
   setInterval(() => { try { lembretes(); } catch (e) { } }, 5 * 60000); setTimeout(() => { try { lembretes(); } catch (e) { } }, 15000);
@@ -253,8 +268,9 @@ html[data-tema=escuro] .n21-ap{background:#33270E;border-color:#5C4310;color:#FE
     const a = { ...auto(), avisoEtapa: avisoLigado() }, sw = (k, t, d) => `<div class="n21-sw"><div><b>${t}</b><span>${d}</span></div><label class="n21-tg"><input type="checkbox" data-au="${k}" ${a[k] ? 'checked' : ''} aria-label="${esc(t)}"><i></i></label></div>`;
     w.innerHTML = `<section class="panel"><h2 style="margin:0 0 4px">Automação</h2><p class="hint" style="margin:0 0 8px">O que o sistema faz sozinho. Os avisos vão para o portal do candidato, sem custo.</p>
       ${sw('avisoEtapa', 'Avisar o candidato quando mudar de etapa', 'Quando você move alguém para Triagem, Teste, Entrevista ou uma etapa extra, o candidato recebe uma mensagem no portal. Os textos ficam em Configurações > Mensagens. Não repete se você já mandou mensagem naquela hora.')}
-      ${sw('lembretes', 'Lembrete de entrevista um dia antes e uma hora antes', 'Vai pelo portal do candidato. Funciona enquanto alguém do RH estiver com o sistema aberto; o candidato também vê o aviso ao abrir o portal.')}
+      ${sw('lembretes', 'Lembrete de entrevista um dia antes e uma hora antes', 'Vai para o portal do candidato, para o celular (se ele ligou os avisos) e por e-mail. Uma hora antes, cada entrevistador também recebe um e-mail. <span data-lsv>Conferindo o envio automático...</span>')}
       ${sw('aprovarVagas', 'Vagas novas precisam da aprovação do administrador', 'Quem é recrutador cria a vaga e ela só vai para o site depois que o administrador aprova o salário e o número de vagas.')}</section>`;
+    servidorAtivo().then(on => { const x = $('[data-lsv]', w); if (x) x.textContent = on ? 'O servidor manda sozinho, na hora certa, mesmo com o sistema fechado.' : 'Por enquanto, sai enquanto alguém do RH estiver com o sistema aberto. Quando o servidor estiver configurado, passa a sair sozinho.'; }).catch(() => { });
     $$('[data-au]', w).forEach(i => i.onchange = async () => { const k = i.dataset.au; try { if (k === 'avisoEtapa') { await emp(S.eid).update({ 'avisoEtapa.ativo': i.checked }); S.emp.avisoEtapa = { ...(S.emp.avisoEtapa || {}), ativo: i.checked }; } else { await emp(S.eid).update({ [`auto21.${k}`]: i.checked }); S.emp.auto21 = { ...(S.emp.auto21 || {}), [k]: i.checked }; } toast('Salvo.'); } catch (er) { i.checked = !i.checked; toast(msgErro(er), true); } });
   }
 

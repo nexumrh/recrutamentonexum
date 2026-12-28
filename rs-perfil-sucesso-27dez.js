@@ -15,6 +15,9 @@
    (Recrutamento ligado ao NEXUM RH). Sem elas, conta os aprovados que aceitaram
    a proposta com início há mais de 90 dias e não foram marcados como saída, e
    avisa que é uma estimativa.
+   28/12: com a avaliação da experiência do NEXUM RH (rs-aval-exp-28dez.js), quem
+   o RH decidiu não efetivar (ou que o avaliador mandou encerrar aos 90 dias) não
+   conta como "deu certo", e o cartão mostra a nota média de quem deu certo.
    A OLY só escreve a leitura em palavras a partir dos números (sem nome).
    Nada é gravado e nada muda nas regras do Firebase.
    Para voltar: tirar a linha <script src="rs-perfil-sucesso-27dez.js"> do index.html.
@@ -98,7 +101,7 @@
           let c = porRef[S.eid + '/' + a.id] || null;
           if (!c && cpf.length === 11) c = (porCpf[await hashP('cpf:' + cpf)] || [])[0] || null;
           if (!c) { const l = porNome[await hashP('nome:' + norm(r.nome || (a.perfil || {}).nome))] || [], dec = String((a.decisao || {}).em || '').slice(0, 10); c = l.find(x => !dec || (diasEntre(dec, x.adm) >= -15 && diasEntre(dec, x.adm) <= 150)) || null; }
-          if (c && c.adm) m[a.id] = { adm: c.adm, desl: c.desl || '', dias: diasEntre(c.adm, c.desl || hojeIso()) };
+          if (c && c.adm) m[a.id] = { adm: c.adm, desl: c.desl || '', dias: diasEntre(c.adm, c.desl || hojeIso()), av: Array.isArray(c.av) ? c.av : [] };
         }
         PS.mapa = m; PS.rh = true; PS.erro = '';
       } catch (e) { PS.rh = false; PS.erro = 'falhou'; }
@@ -106,9 +109,13 @@
     })();
     return PS.lendo;
   }
+  /* avaliação dos 90 dias do NEXUM RH: decisão do RH vale mais que a recomendação do avaliador */
+  function aval90(c) { return ((c && c.av) || []).filter(x => +x.m >= 90).sort((x, y) => String(y.em).localeCompare(String(x.em)))[0] || null; }
+  function naoEfetivado(c) { const v = aval90(c); if (!v) return false; return v.d ? v.d === 'encerrar' : v.r === 'encerrar'; }
+  function notaExp(id) { const c = PS.mapa[id]; if (!c || !c.av || !c.av.length) return null; const v = aval90(c) || c.av.slice().sort((x, y) => +y.m - +x.m)[0]; return v && v.n != null ? +v.n : null; }
   /* 'ficou' = passou dos 90 dias; 'saiu' = saiu antes; 'exp' = ainda em experiência; null = não dá para saber */
   function situacao(a) {
-    if (PS.rh) { const c = PS.mapa[a.id]; if (!c) return null; if (c.desl && c.dias < 90) return 'saiu'; return c.dias >= 90 ? 'ficou' : 'exp'; }
+    if (PS.rh) { const c = PS.mapa[a.id]; if (!c) return null; if (c.desl && c.dias < 90) return 'saiu'; if (naoEfetivado(c)) return 'saiu'; return c.dias >= 90 ? 'ficou' : 'exp'; }
     if (a.saidaExperiencia || a.etapa === 'desistiu' || a.desistiu || etapaV(a) !== 'aprovado') return 'saiu';
     const ini = (a.proposta || {}).inicio; if (!(a.propostaResp && a.propostaResp.status === 'aceita') || !ini) return null;
     return diasEntre(ini, hojeIso()) >= 90 ? 'ficou' : 'exp';
@@ -135,7 +142,7 @@
     const us = itens.filter(i => !i.sem), geral = g.ok.length >= 3 && us.length >= 2 ? Math.round(us.reduce((s, i) => s + i.pct, 0) / us.length) : null;
     return { g, itens, geral, rh: PS.rh };
   }
-  window.rsPerfilSucesso27 = { comparar, medidas, mesesDe, grupo, lerRH };
+  window.rsPerfilSucesso27 = { comparar, medidas, mesesDe, grupo, lerRH, situacao, notaExp, mapa: () => PS.mapa, estado: () => ({ rh: PS.rh, erro: PS.erro, em: PS.em }) };
 
   /* ================= tela ================= */
   const faixa = (i) => { const f = i.f; return Math.abs(i.hi - i.lo) < 0.01 || f.fmt(i.lo) === f.fmt(i.hi) ? f.fmt(i.lo) : `${f.fmt(i.lo)} a ${f.fmt(i.hi)}`; };
@@ -147,7 +154,7 @@
     const linhas = r.itens.map(i => i.sem
       ? `<li class="sem"><span class="t">${E(i.f.t)}</span><span class="v">${i.x == null ? 'sem dado deste candidato' : 'poucos dados de quem deu certo'}</span></li>`
       : `<li><span class="t">${E(i.f.t)}</span><span class="b"><i class="${cor(i.pct)}" style="width:${Math.max(4, i.pct)}%"></i></span><span class="v"><b>${E(i.f.fmt(i.x))}</b> · quem deu certo: ${E(faixa(i))}${i.lado === 'acima' && i.f.bom === 'alto' ? ' (acima)' : i.lado === 'abaixo' && i.f.bom === 'baixo' ? ' (mais perto)' : ''}</span></li>`).join('');
-    return `<div class="ps27" id="ps27"><div class="ps27-hd">${ic('alvo', 18)}<div><b>Perfil de quem deu certo${r.geral != null ? `: <span class="ps27-pc ${cor(r.geral)}">parece ${r.geral}%</span>` : ''}</b><span>Comparado com ${n} contratado${n > 1 ? 's' : ''} de ${E(g.nome)} que passaram dos 90 dias${g.saiu ? ` (${g.saiu} saíram antes e não entram na conta)` : ''}.${n < 6 ? ' Base pequena: use só como referência.' : ''}${r.geral == null ? ' Faltam dados deste candidato para dar uma porcentagem.' : ''}</span></div></div>
+    return `<div class="ps27" id="ps27"><div class="ps27-hd">${ic('alvo', 18)}<div><b>Perfil de quem deu certo${r.geral != null ? `: <span class="ps27-pc ${cor(r.geral)}">parece ${r.geral}%</span>` : ''}</b><span>Comparado com ${n} contratado${n > 1 ? 's' : ''} de ${E(g.nome)} que passaram dos 90 dias${g.saiu ? ` (${g.saiu} saíram antes ou não foram efetivados e não entram na conta)` : ''}.${(() => { const l = g.ok.map(x => notaExp(x.id)).filter(x => x != null); return l.length ? ` Nota média deles na avaliação da experiência: ${String(Math.round(l.reduce((s, x) => s + x, 0) / l.length * 10) / 10).replace('.', ',')} de 10 (${l.length} avaliado${l.length > 1 ? 's' : ''}).` : ''; })()}${n < 6 ? ' Base pequena: use só como referência.' : ''}${r.geral == null ? ' Faltam dados deste candidato para dar uma porcentagem.' : ''}</span></div></div>
       <ul class="ps27-l">${linhas}</ul>
       <p class="ps27-n">${ic('info', 13)} Só apoio para a sua decisão: não aprova nem reprova ninguém. Usa só experiência, tempo nos empregos, distância aproximada e notas dos testes; não usa idade, sexo, raça, endereço nem outro dado pessoal. Base: ${E(base)}.</p>
       ${r.geral != null ? `<div class="row" style="gap:8px;margin-top:8px"><button type="button" class="btn ghost sm" id="ps27-ia">${ic('ia', 15)} Leitura da OLY</button></div><div id="ps27-iat"></div>` : ''}</div>`;
