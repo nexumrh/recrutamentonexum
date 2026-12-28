@@ -1073,7 +1073,7 @@ function vBanco(el) {
   $('#bc-f', el).onchange = e => { S.bf = e.target.value; render(); }; $$('[data-ab]', el).forEach(x => x.onclick = () => abrirCand(x.dataset.ab));
   $$('[data-sg]', el).forEach(x => x.onclick = () => { const a = S.d.apps.find(y => y.id === x.dataset.sg), abertas = S.d.vagas.filter(v => v.status === 'aberta' && v.id !== a.vagaId); if (!abertas.length) return toast('Não há outra vaga aberta.', true);
     modal(`Sugerir vaga para ${a.perfil.nome}`, `<div class="fld"><label for="sg-v">Vaga</label><select class="inp" id="sg-v">${opts(abertas.map(v => [v.id, v.titulo]), abertas[0].id)}</select></div><p class="hint">O candidato recebe uma mensagem com o link e decide se quer se inscrever.</p>`, { foot: '<button class="btn sec" data-close>Cancelar</button><button class="btn" id="sg-ok">Enviar sugestão</button>', onMount: m => $('#sg-ok', m).onclick = async () => { const v = vagaDe($('#sg-v', m).value);
-      await sub(S.eid, 'apps').doc(a.id).update({ mensagens: [...(a.mensagens || []), { de: 'rh', t: `Olá, ${primeiro(a.perfil.nome)}! Abrimos a vaga de ${v.titulo} e lembramos de você. Se tiver interesse, inscreva-se pelo link: ${linkPortal(v.id)}`, por: S.me.nome, em: agora() }] }); log(`Sugeriu a vaga ${v.titulo} para ${a.perfil.nome}`); closeModal(); toast('Sugestão enviada pelo portal.'); } }); });
+      await sub(S.eid, 'apps').doc(a.id).update({ mensagens: [...(a.mensagens || []), { de: 'rh', t: `Olá, ${primeiro(a.perfil.nome)}! Abrimos a vaga de ${v.titulo} e lembramos de você. Se tiver interesse, inscreva-se pelo link: ${linkPortal(v.id) + '&origem=' + encodeURIComponent('Banco de talentos')}`, por: S.me.nome, em: agora() }] }); log(`Sugeriu a vaga ${v.titulo} para ${a.perfil.nome}`); closeModal(); toast('Sugestão enviada pelo portal.'); } }); });
   const bx = $('#bc-x', el); if (bx) bx.onclick = () => confirmar(`Apagar os dados pessoais de ${velhos.length} candidatura(s)? Nome, contato, currículo, respostas, mensagens e avaliações são apagados de forma definitiva. Ficam só os números para os relatórios.`, async () => { const n = await rotinaLGPD(true); toast(`${n} candidatura(s) anonimizada(s).`); }, 'Anonimizar', true);
 }
 /* ---------- Relatórios ---------- */
@@ -1570,7 +1570,7 @@ const prazoGuarda = () => { const meses = +S.emp.retencaoMeses || 12; return { m
 const vencidosLGPD = () => { const { lim } = prazoGuarda(); return S.d.apps.filter(a => !a.anonimizado && final(a) && etapaV(a) !== 'aprovado' && (a.atualizadoEm || a.criadoEm || '').slice(0, 10) < lim); };
 async function anonimizarApps(l) {
   let n = 0; for (const a of l) { try {
-    await sub(S.eid, 'apps').doc(a.id).set({ vagaId: a.vagaId, vagaTitulo: a.vagaTitulo || '', candUid: '', etapa: a.etapa, origem: a.origem || '', criadoEm: a.criadoEm || '', atualizadoEm: a.atualizadoEm || '', decisao: a.decisao ? { resultado: a.decisao.resultado || '', em: a.decisao.em || '' } : null, perfil: { nome: 'Candidato anonimizado' }, anonimizado: agora(), testes: [], mensagens: [], historico: [], confirmacoes: {} });
+    await sub(S.eid, 'apps').doc(a.id).set({ vagaId: a.vagaId, vagaTitulo: a.vagaTitulo || '', candUid: '', etapa: a.etapa, saidaEtapa: a.saidaEtapa || '', origem: a.origem || '', criadoEm: a.criadoEm || '', atualizadoEm: a.atualizadoEm || '', decisao: a.decisao ? { resultado: a.decisao.resultado || '', em: a.decisao.em || '' } : null, perfil: { nome: 'Candidato anonimizado' }, anonimizado: agora(), testes: [], mensagens: [], historico: [], confirmacoes: {} });
     await sub(S.eid, 'priv').doc(a.id).delete().catch(__e=>{self.__eng&&__eng(__e)});
     for (const e of S.d.ent.filter(x => x.appId === a.id)) await sub(S.eid, 'entrevistas').doc(e.id).update({ candNome: 'Candidato anonimizado', candUid: '' }).catch(__e=>{self.__eng&&__eng(__e)});
     try { for (const d of docs(await sub(S.eid, 'docsAdm').where('appId', '==', a.id).get())) await sub(S.eid, 'docsAdm').doc(d.id).delete(); } catch(e){self.__eng&&__eng(e)}
@@ -4453,8 +4453,8 @@ function partesRS(pub) {
 <script src="oly-triagem-20dez.js?v=20261220a"></script>
 <script src="adm-digital-rec-20dez.js?v=20261220a"></script>
 <script src="rs-suporte-atendente-20dez.js?v=20261220a"></script>
-<script src="rs-pro-21dez.js?v=20261221c"></script>
-<script src="rs-novidades-21dez.js?v=20261221c"></script>
+<script src="rs-pro-21dez.js?v=20261228a"></script>
+<script src="rs-novidades-21dez.js?v=20261228l"></script>
 <script src="rs-sala-21dez.js?v=20261221c"></script>
 <script src="rs-empresas-23dez.js?v=20261223b"></script>
 <script src="rs-vagas-nexum-23dez.js?v=20261223a"></script>
@@ -4470,11 +4470,13 @@ function partesRS(pub) {
 <script src="rs-ia-curriculo-27dez.js?v=20261227a"></script>
 <script src="rs-ia-docs-27dez.js?v=20261227a"></script>
 <script src="rs-proposta-27dez.js?v=20261227a"></script>
-<script src="rs-ponte-rh-27dez.js?v=20261227a"></script>
+<script src="rs-ponte-rh-27dez.js?v=20261228a"></script>
 <script src="rs-reservas-27dez.js?v=20261227a"></script>
 <script src="rs-perfil-sucesso-27dez.js?v=20261228a"></script>
 <script src="rs-boasvindas-27dez.js?v=20261227a"></script>
 <script src="rs-indicar-amigo-27dez.js?v=20261227a"></script>
 <script src="rs-mutirao-27dez.js?v=20261227a"></script>
+<script src="rs-retorno-gentil-28dez.js?v=20261228a"></script>
+<script src="rs-indicadores-vaga-28dez.js?v=20261228a"></script>
 <script src="rs-aval-exp-28dez.js?v=20261228a"></script>
 </body></html>

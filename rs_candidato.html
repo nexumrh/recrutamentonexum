@@ -581,7 +581,7 @@ async function candidatar(v) {
     <div class="fld"><label for="cd-o">Como soube da vaga?</label><select class="inp" id="cd-o">${opts([['', 'Escolha'], ...ORIGENS.map(o => [o, o])], ORIGENS.includes(ORIGEM) ? ORIGEM : '')}</select></div>${campoInd('cd-ind')}`,
     { size: 'lg', foot: '<button class="btn sec" data-close>Cancelar</button><button class="btn" id="cd-ok">Enviar candidatura</button>', onMount: m => $('#cd-ok', m).onclick = async () => {
       const rr = t ? lerRespostas(t.perguntas, m) : { r: {}, falta: [] }; if (rr.falta.length) return toast(`Responda a pergunta ${rr.falta[0]}.`, true);
-      const ind = lerInd(m, 'cd-ind'), o = $('#cd-o', m).value || ORIGEM || (ind ? 'Indicação de funcionário' : ''); const b = $('#cd-ok', m); b.disabled = true;
+      const ind = lerInd(m, 'cd-ind'), o = $('#cd-o', m).value || ORIGEM || (ind ? 'Indicação de funcionário' : 'Trabalhe conosco'); const b = $('#cd-ok', m); b.disabled = true;
       const app = { vagaId: v.id, vagaTitulo: v.titulo, candUid: P.user.uid, perfil: { ...P.perfil, lgpd: undefined, criadoEm: undefined }, etapa: 'inscrito', criadoEm: agora(), atualizadoEm: agora(), origem: o, testes: [], mensagens: [], confirmacoes: {},
         triagem: t ? { questId: t.questId, titulo: t.titulo, perguntas: t.perguntas, respostas: rr.r, respondidoEm: agora() } : null, historico: [{ t: 'Inscrição enviada', em: agora() }] };
       if (ind) app.indicacao = ind; Object.keys(app.perfil).forEach(k => app.perfil[k] === undefined && delete app.perfil[k]);
@@ -1974,4 +1974,5 @@ if (!EID && typeof nvRender65 === 'function') {
 <script src="rs-boasvindas-cand-27dez.js?v=20261227a"></script>
 <script src="rs-lgpd-cand-27dez.js?v=20261227a"></script>
 <script src="rs-mutirao-cand-27dez.js?v=20261227a"></script>
+<script src="rs-retorno-gentil-cand-28dez.js?v=20261228a"></script>
 </body></html>

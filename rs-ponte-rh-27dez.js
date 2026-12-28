@@ -228,7 +228,7 @@
       { sub: (x.v && x.v.titulo) || x.vagaTitulo || '', size: 'sm', foot: '<button class="btn sec" data-close>Cancelar</button><button class="btn" id="pa-ok">Salvar</button>', onMount: m => $('#pa-ok', m).onclick = async () => {
         const b = $('#pa-ok', m), d = { status: $('#pa-s', m).value, obs: $('#pa-o', m).value.trim().slice(0, 380), em: agora() }; b.disabled = true;
         try {
-          await gravarEst('internos', x.sid, { ...d, por: S.me.nome });
+          await gravarEst('internos', x.sid, { ...d, por: S.me.nome, ...(x.v && x.v.id ? { vagaId: x.v.id } : {}) });
           let foi = false;
           if (ligado() && (await supConectar())) { try { await SUP.db.doc(`tenants/${S.rh.tid}/rsRet/${x.sid}`).set({ id: x.sid, sid: x.sid, token: S.rh.token, status: d.status, obs: d.obs, em: d.em, vaga: String(x.vaga).slice(0, 150) }); foi = true; } catch (e) { eng(e); } }
           log(`Marcou "${ST_INT[d.status][1]}" na candidatura interna de ${x.nome}`); closeModal();
@@ -286,8 +286,8 @@
   }
   function chamarBanco(c, depois) {
     const l = talentosTemp(c), lojas = c.vagas.filter(v => v.status === 'aberta').map(v => v.loja).filter(Boolean);
-    const link = c.vagas.filter(v => v.status === 'aberta').length === 1 ? linkPortal(c.vagas.find(v => v.status === 'aberta').id) : linkPortal();
-    const txt = a => `Olá, ${primeiro(a.perfil.nome)}! A ${S.emp.nome || 'empresa'} está contratando ${c.cargo} para ${c.nome}${lojas.length ? ` (${lojas.join(', ')})` : ''}. Você pediu aviso de vagas dessa área. Se quiser participar, inscreva-se${c.ate ? ` até ${fd(c.ate)}` : ''}: ${link}`;
+    const link = c.vagas.filter(v => v.status === 'aberta').length === 1 ? linkPortal(c.vagas.find(v => v.status === 'aberta').id) : linkPortal(); const linkB = link + '&origem=' + encodeURIComponent('Banco de talentos');
+    const txt = a => `Olá, ${primeiro(a.perfil.nome)}! A ${S.emp.nome || 'empresa'} está contratando ${c.cargo} para ${c.nome}${lojas.length ? ` (${lojas.join(', ')})` : ''}. Você pediu aviso de vagas dessa área. Se quiser participar, inscreva-se${c.ate ? ` até ${fd(c.ate)}` : ''}: ${linkB}`;
     if (!l.length) { modal('Chamar o banco de talentos', `<p style="margin:0">Ninguém do banco de talentos pediu aviso de vagas de ${esc(c.area || c.cargo)} ou todos já se inscreveram nesta contratação. Pela LGPD, só avisamos quem pediu aviso da área.</p>`, { size: 'sm', foot: '<button class="btn" data-close>Fechar</button>' }); depois && depois(); return; }
     modal('Chamar o banco de talentos', `<p style="margin-top:0">${plural(l.length, 'pessoa pediu', 'pessoas pediram')} aviso de vagas de <b>${esc(c.area || c.cargo)}</b> e ainda não se inscreveram nesta contratação:</p>
       <ul class="list" style="max-height:300px;overflow:auto">${l.map(a => `<li><div class="t"><div><b>${esc(a.perfil.nome)}</b></div><div>${esc(a.perfil.cidade || '')}${a.perfil.cidade ? ' · ' : ''}última vaga: ${esc(vagaDe(a.vagaId).titulo || a.vagaTitulo || '')}</div></div>${a.perfil.telefone ? `<a class="btn ghost sm" target="_blank" rel="noopener" href="${waLink(a.perfil.telefone, txt(a))}">${ic('zap', 14)} WhatsApp</a>` : ''}</li>`).join('')}</ul>
