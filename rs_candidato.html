@@ -786,11 +786,13 @@ function olyChat2() {
     const fb = () => st.etapa === 'pergunta' ? `<div class="du2-fb" role="group" aria-label="Avaliar a resposta"><b>Essa resposta ajudou?</b><div class="du2-r"><button type="button" data-du="fb:sim">${olyIc2('up')}Ajudou</button><button type="button" data-du="fb:nao">${olyIc2('down')}Não ajudou</button></div></div>`
       : st.etapa === 'nota' ? `<div class="du2-fb" role="group" aria-label="Nota para a OLY"><b>Que bom! De 1 a 5, que nota você dá para a OLY?</b><div class="du2-r du2-n">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-du="fbn:${n}" aria-label="Nota ${n} de 5">${olyIc2('star')}${n}</button>`).join('')}</div><button type="button" class="du2-pula" data-du="fbn:0">Agora não</button></div>`
       : st.etapa === 'motivo' ? `<div class="du2-fb" role="group" aria-label="O que faltou"><b>O que faltou na resposta?</b><div class="du2-r du2-c">${Object.entries(OLY_MOT2).map(([k, t]) => `<button type="button" data-du="fbm:${k}">${t}</button>`).join('')}</div></div>` : '';
+    /* 30/12: depois de uma resposta, só "Essa resposta ajudou?" (ou a nota); o menu de assuntos volta no "Não ajudou" */
     const desenha = () => { const a = OLY_ASS2[st.tema];
+      if (!st.menu && (st.etapa === 'pergunta' || st.etapa === 'nota')) { ops.innerHTML = fb(); return; }
       ops.innerHTML = fb() + (st.menu ? `<p class="du2-p">Escolha um assunto:</p>${grade()}${box.children.length > 1 ? '<button type="button" class="du2-b du2-mn" data-du="menu:fechar">Fechar o menu</button>' : ''}`
         : (a ? a.q.map((q, i) => `<button type="button" class="du2-b" data-du="perg:${st.tema}.${i}">${esc(q)}</button>`).join('') : '') + `<button type="button" class="du2-b du2-mn" data-du="menu:abrir">${olyIc2('menu')}${a ? 'Ver outros assuntos' : 'Ver menu de assuntos'}</button>`); };
     const env = q => { q = String(q || '').trim(); if (!q) return; $('#du-t', m).value = ''; fala(q, true); const r = respostaDuvida(q);
-      if (r) { fala(r); st.etapa = 'pergunta'; st.menu = false; }
+      if (r) { fala(r); st.etapa = 'pergunta'; st.menu = false; const u = box.lastElementChild; if (u) box.scrollTop = Math.max(0, box.scrollTop + u.getBoundingClientRect().top - box.getBoundingClientRect().top - 8); }
       else { fala(P.user && P.apps.length ? 'Não sei responder isso. Escolha um assunto abaixo ou abra "Minhas candidaturas" e mande uma mensagem ao RH pela sua candidatura.' : 'Não sei responder isso. Escolha um assunto abaixo ou, se já se candidatou, mande uma mensagem ao RH pela sua candidatura.'); st.etapa = ''; st.menu = true; }
       desenha(); };
     const acao = c => { const i = c.indexOf(':'), t = c.slice(0, i), k = c.slice(i + 1);
